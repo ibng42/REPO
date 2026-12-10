@@ -44,21 +44,6 @@ enum class LessonLevel(val label: String) {
     ADVANCED("Advanced")
 }
 
-data class Lesson(
-    val id: String,
-    val language: Language,
-    val category: String,
-    val level: LessonLevel,
-    val title: String,
-    val text: String
-)
-
-enum class LessonLevel(val label: String) {
-    BEGINNER("Beginner"),
-    INTERMEDIATE("Intermediate"),
-    ADVANCED("Advanced")
-}
-
 /** Declaration order is the display order. */
 enum class LessonCategory(val label: String) {
     HOME_ROW("Home row"),
