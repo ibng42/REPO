@@ -7,6 +7,7 @@ import com.ibng.typemaster.domain.engine.ContentProvider
 import com.ibng.typemaster.domain.engine.Metrics
 import com.ibng.typemaster.domain.engine.TypingEngine
 import com.ibng.typemaster.domain.engine.UnitState
+import com.ibng.typemaster.domain.models.Lesson
 import com.ibng.typemaster.domain.models.TestConfig
 import com.ibng.typemaster.domain.models.TestMode
 import com.ibng.typemaster.domain.models.TestResult
@@ -24,7 +25,9 @@ enum class Phase { IDLE, READY, RUNNING, PAUSED, FINISHED }
 data class PassageState(
     val units: List<String> = emptyList(),
     val states: List<UnitState> = emptyList(),
-    val cursor: Int = 0
+    val cursor: Int = 0,
+    /** The unit the user should type next (null in Zen mode or when finished). */
+    val next: String? = null
 )
 
 data class LiveStats(
@@ -36,6 +39,14 @@ data class LiveStats(
     val correct: Int = 0,
     val errors: Int = 0
 )
+
+data class KeyboardPrefs(
+    val show: Boolean = true,
+    val fingerZones: Boolean = true,
+    val homeRow: Boolean = true
+)
+
+data class KeyPress(val unit: String, val seq: Int)
 
 class TypingViewModel : ViewModel() {
 
@@ -61,6 +72,22 @@ class TypingViewModel : ViewModel() {
     private val _fontScale = MutableStateFlow(1f)
     val fontScale: StateFlow<Float> = _fontScale.asStateFlow()
 
+    private val _sessionConfig = MutableStateFlow(TestConfig())
+    /** The configuration of the running/last session (a lesson uses its own language and text). */
+    val sessionConfig: StateFlow<TestConfig> = _sessionConfig.asStateFlow()
+
+    private val _sessionTitle = MutableStateFlow("")
+    val sessionTitle: StateFlow<String> = _sessionTitle.asStateFlow()
+
+    private val _keyboardPrefs = MutableStateFlow(KeyboardPrefs())
+    val keyboardPrefs: StateFlow<KeyboardPrefs> = _keyboardPrefs.asStateFlow()
+
+    private val _pressed = MutableStateFlow<KeyPress?>(null)
+    val pressed: StateFlow<KeyPress?> = _pressed.asStateFlow()
+    private var pressSeq = 0
+
+    private var activeLesson: Lesson? = null
+    private var runConfig = TestConfig()
     private var engine = TypingEngine("")
     private var startMark = 0L
     private var pausedTotal = 0L
@@ -81,10 +108,35 @@ class TypingViewModel : ViewModel() {
         _fontScale.update { (it + delta).coerceIn(0.7f, 2.0f) }
     }
 
-    fun prepare() {
+    fun startTest() {
+        activeLesson = null
+        prepare()
+    }
+
+    fun startLesson(lesson: Lesson) {
+        activeLesson = lesson
+        prepare()
+    }
+
+    fun setKeyboardPrefs(transform: (KeyboardPrefs) -> KeyboardPrefs) {
+        _keyboardPrefs.update(transform)
+    }
+
+    private fun prepare() {
         ticker?.cancel()
-        val c = _config.value
-        engine = TypingEngine(ContentProvider.passage(c), zen = c.mode == TestMode.ZEN)
+        val lesson = activeLesson
+        runConfig = if (lesson != null) {
+            TestConfig(language = lesson.language, mode = TestMode.CUSTOM, customText = lesson.text)
+        } else {
+            _config.value
+        }
+        _sessionConfig.value = runConfig
+        _sessionTitle.value = lesson?.title ?: buildString {
+            append(runConfig.language.label).append(" · ").append(runConfig.mode.label)
+            if (runConfig.mode == TestMode.TIME) append(" · ").append(runConfig.durationSeconds).append("s")
+        }
+        _pressed.value = null
+        engine = TypingEngine(ContentProvider.passage(runConfig), zen = runConfig.mode == TestMode.ZEN)
         startMark = 0L
         pausedTotal = 0L
         pauseMark = 0L
@@ -116,9 +168,11 @@ class TypingViewModel : ViewModel() {
         if (raw.length - engine.typedText.length > MAX_SINGLE_INSERT) return engine.typedText
 
         if (ph == Phase.READY && raw.isNotEmpty()) startTimer()
+        val before = engine.typed.size
         engine.update(raw)
+        if (engine.typed.size > before) press(engine.typed.last())
 
-        val c = _config.value
+        val c = runConfig
         if (c.mode == TestMode.TIME && engine.target.size - engine.typed.size < 150) {
             engine.appendTarget(" " + ContentProvider.words(c.language, 50))
         }
@@ -146,6 +200,15 @@ class TypingViewModel : ViewModel() {
     /** Used by Zen mode's Finish button. */
     fun finishNow() = finish()
 
+    private fun press(unit: String) {
+        val seq = ++pressSeq
+        _pressed.value = KeyPress(unit, seq)
+        viewModelScope.launch {
+            delay(150)
+            if (_pressed.value?.seq == seq) _pressed.value = null
+        }
+    }
+
     private fun startTimer() {
         startMark = SystemClock.elapsedRealtime()
         pausedTotal = 0L
@@ -166,7 +229,7 @@ class TypingViewModel : ViewModel() {
     private fun tick() {
         if (_phase.value != Phase.RUNNING) return
         val elapsed = elapsedMs()
-        val c = _config.value
+        val c = runConfig
         if (c.mode == TestMode.TIME && elapsed >= c.durationSeconds * 1000L) {
             finish(c.durationSeconds * 1000L)
             return
@@ -202,7 +265,7 @@ class TypingViewModel : ViewModel() {
         val correct = engine.correctChars()
         val total = engine.correctKeystrokes + engine.errorKeystrokes
         _result.value = TestResult(
-            config = _config.value,
+            config = runConfig,
             wpm = Metrics.wpm(correct, elapsed),
             cpm = Metrics.cpm(correct, elapsed),
             accuracy = Metrics.accuracy(engine.correctKeystrokes, total),
@@ -220,11 +283,12 @@ class TypingViewModel : ViewModel() {
     }
 
     private fun publishPassage() {
-        _passage.value = PassageState(engine.displayUnits(), engine.displayStates(), engine.cursorIndex)
+        val next = if (engine.zen || _phase.value == Phase.FINISHED) null else engine.target.getOrNull(engine.cursorIndex)
+        _passage.value = PassageState(engine.displayUnits(), engine.displayStates(), engine.cursorIndex, next)
     }
 
     private fun publishLive(elapsed: Long) {
-        val c = _config.value
+        val c = runConfig
         val correct = engine.correctChars()
         val total = engine.correctKeystrokes + engine.errorKeystrokes
         // Live speed is shown only after 2 s to avoid meaningless spikes from tiny time windows.

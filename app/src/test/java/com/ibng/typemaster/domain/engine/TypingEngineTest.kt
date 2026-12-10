@@ -80,4 +80,26 @@ class TypingEngineTest {
         assertEquals(100.0, Metrics.consistency(listOf(60.0, 60.0, 60.0))!!, 0.001)
         assertNull(Metrics.consistency(listOf(60.0)))
     }
+
+    @Test
+    fun precomposedAndDecomposedBengaliMatch() {
+        val e = TypingEngine("\u09DC")
+        e.update("\u09A1")
+        assertEquals(UnitState.PENDING, e.stateAt(0))
+        e.update("\u09A1\u09BC")
+        assertEquals(1, e.correctKeystrokes)
+        assertEquals(0, e.errorKeystrokes)
+        assertTrue(e.isComplete)
+    }
+
+    @Test
+    fun splitVowelSignCompositionIsNotAnError() {
+        val e = TypingEngine("\u0995\u09CB")
+        e.update("\u0995\u09C7")
+        assertEquals(0, e.errorKeystrokes)
+        e.update("\u0995\u09C7\u09BE")
+        assertEquals(1, e.correctKeystrokes)
+        assertEquals(0, e.errorKeystrokes)
+        assertTrue(e.isComplete)
+    }
 }

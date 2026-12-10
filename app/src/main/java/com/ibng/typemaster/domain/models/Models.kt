@@ -37,3 +37,52 @@ data class TestResult(
     val consistency: Double?,
     val weakKeys: List<WeakKey>
 )
+
+enum class LessonLevel(val label: String) {
+    BEGINNER("Beginner"),
+    INTERMEDIATE("Intermediate"),
+    ADVANCED("Advanced")
+}
+
+data class Lesson(
+    val id: String,
+    val language: Language,
+    val category: String,
+    val level: LessonLevel,
+    val title: String,
+    val text: String
+)
+
+enum class LessonLevel(val label: String) {
+    BEGINNER("Beginner"),
+    INTERMEDIATE("Intermediate"),
+    ADVANCED("Advanced")
+}
+
+/** Declaration order is the display order. */
+enum class LessonCategory(val label: String) {
+    HOME_ROW("Home row"),
+    TOP_ROW("Top row"),
+    BOTTOM_ROW("Bottom row"),
+    UPPERCASE("Uppercase"),
+    NUMBERS("Numbers"),
+    SYMBOLS("Symbols"),
+    PUNCTUATION("Punctuation"),
+    WORDS("Words"),
+    SENTENCES("Sentences"),
+    PARAGRAPHS("Paragraphs"),
+    VOWELS("Vowels · স্বরবর্ণ"),
+    CONSONANTS("Consonants · ব্যঞ্জনবর্ণ"),
+    VOWEL_SIGNS("Vowel signs · কার"),
+    FOLA("Fola & Ref · ফলা ও রেফ"),
+    CONJUNCTS("Conjuncts · যুক্তাক্ষর")
+}
+
+data class Lesson(
+    val id: String,
+    val language: Language,
+    val level: LessonLevel,
+    val category: LessonCategory,
+    val title: String,
+    val text: String
+)

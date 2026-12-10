@@ -1,11 +1,17 @@
-# TypeMaster (Stage 1)
+# TypeMaster (Stage 2)
 
 Native Android typing-practice app (Kotlin, Jetpack Compose, Material 3, MVVM). Package: `com.ibng.typemaster`.
 
 ## Status — please read
 - **Never compiled by the author.** The authoring environment had no Android SDK/Gradle/network, so the first real build is the GitHub Actions run. If it fails, send the log.
+- Stage 2 adds: 29 English + 25 Bengali lessons (assets), lesson browser with level filter, on-screen QWERTY keyboard (pressed key, next key, finger zones, home-row markers, show/hide), NFC-safe Bengali comparison.
 - Stage 1 contains: typing engine (+unit tests), Time/Words/Quote/Paragraph/Custom/Zen modes, English + Bengali built-in content, live WPM/CPM/accuracy/timer, pause/restart, result screen with weak keys and consistency, portrait/landscape layouts, dark/light (follows system), CI workflow.
-- **Not yet built:** lessons, virtual keyboard, Room/DataStore, history, backup/restore, charts, settings screen, sound. These are Stages 2–4.
+- **Not yet built:** lesson progress/scores persistence, Room/DataStore, history, backup/restore, charts, settings screen, sound (Stages 3–4).
+- The on-screen keyboard is English QWERTY only. For Bengali it is replaced by a note, because no Avro/Bijoy layout is implemented.
+- Bengali lesson text should be proof-read by a native speaker.
+
+## Lesson file format
+`app/src/main/assets/<english|bengali>/lessons.txt`: a header line `@lesson id | LEVEL | CATEGORY | title`, then body lines (joined by spaces). `#` lines are comments. Unit tests check that every English lesson character exists on the on-screen keyboard.
 - Bengali: input comes from whatever Bengali keyboard (IME) is installed. There is **no built-in Avro/Bijoy engine**.
 - No Gradle wrapper jar is included (binary). CI uses `gradle/actions/setup-gradle` with Gradle 8.10.2. For local use run `gradle wrapper --gradle-version 8.10.2` once and commit the generated files.
 

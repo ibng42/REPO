@@ -73,7 +73,8 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
     val phase by vm.phase.collectAsStateWithLifecycle()
     val passage by vm.passage.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
-    val config by vm.config.collectAsStateWithLifecycle()
+    val config by vm.sessionConfig.collectAsStateWithLifecycle()
+    val title by vm.sessionTitle.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()
     val fontScale by vm.fontScale.collectAsStateWithLifecycle()
 
@@ -108,11 +109,12 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onExit) { Text("← Back") }
                 Text(
-                    text = "${config.language.label} · ${config.mode.label}" +
-                        if (config.mode == TestMode.TIME) " · ${config.durationSeconds}s" else "",
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
+                TextButton(onClick = { vm.setKeyboardPrefs { it.copy(show = !it.show) } }) { Text("Keys") }
                 TextButton(onClick = { vm.adjustFont(-0.1f) }) { Text("A−") }
                 TextButton(onClick = { vm.adjustFont(0.1f) }) { Text("A+") }
             }
@@ -159,6 +161,8 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
                     }
                 }
             }
+
+            KeyboardSection(vm, config.language, landscape)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(

@@ -18,7 +18,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ibng.typemaster.domain.models.Language
 import com.ibng.typemaster.domain.models.TestConfig
 import com.ibng.typemaster.domain.models.TestMode
+import com.ibng.typemaster.ui.typing.KeyboardPrefs
 import com.ibng.typemaster.ui.typing.TypingViewModel
 
 private val durations = listOf(15 to "15s", 30 to "30s", 60 to "60s", 120 to "2m", 300 to "5m", 600 to "10m")
@@ -41,8 +45,9 @@ private val wordCounts = listOf(10, 25, 50, 100)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(vm: TypingViewModel, onStart: () -> Unit) {
+fun HomeScreen(vm: TypingViewModel, onStart: () -> Unit, onLessons: () -> Unit) {
     val config by vm.config.collectAsStateWithLifecycle()
+    val kb by vm.keyboardPrefs.collectAsStateWithLifecycle()
     var customDuration by rememberSaveable { mutableStateOf(false) }
     var customSeconds by rememberSaveable { mutableStateOf("") }
     val wide = LocalConfiguration.current.screenWidthDp >= 720
@@ -77,11 +82,16 @@ fun HomeScreen(vm: TypingViewModel, onStart: () -> Unit) {
                 OptionsCard(config, change, customDuration, customSeconds,
                     { customDuration = it }, { customSeconds = it })
             }
+            KeyboardCard(kb) { t -> vm.setKeyboardPrefs(t) }
             Button(
                 onClick = onStart,
                 enabled = canStart,
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) { Text("Start test") }
+            OutlinedButton(
+                onClick = onLessons,
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) { Text("Lessons") }
         }
     }
 }
@@ -212,5 +222,22 @@ private fun OptionsCard(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+    }
+}
+
+@Composable
+private fun KeyboardCard(prefs: KeyboardPrefs, change: ((KeyboardPrefs) -> KeyboardPrefs) -> Unit) {
+    SectionCard("On-screen keyboard (English)") {
+        SwitchRow("Show keyboard", prefs.show) { v -> change { it.copy(show = v) } }
+        SwitchRow("Finger zones", prefs.fingerZones) { v -> change { it.copy(fingerZones = v) } }
+        SwitchRow("Home-row markers", prefs.homeRow) { v -> change { it.copy(homeRow = v) } }
+    }
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

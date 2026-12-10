@@ -1,9 +1,15 @@
 package com.ibng.typemaster.domain.engine
 
 import com.ibng.typemaster.domain.models.WeakKey
+import java.text.Normalizer
 import kotlin.math.sqrt
 
 enum class UnitState { UNTYPED, CORRECT, INCORRECT, PENDING }
+
+// Both target and typed text are compared in NFC so that precomposed and decomposed
+// Bengali forms (e.g. ড় / ড+়, ো / ে+া) match regardless of what the IME emits.
+private fun nfc(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFC)
+private fun nfd(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD)
 
 /**
  * Splits text into "typing units" (user-perceived characters).
@@ -56,7 +62,7 @@ object TextSegmenter {
  * counts keystrokes and tracks the expected unit for every mistake.
  */
 class TypingEngine(targetText: String, val zen: Boolean = false) {
-    var target: List<String> = if (zen) emptyList() else TextSegmenter.units(targetText)
+    var target: List<String> = if (zen) emptyList() else TextSegmenter.units(nfc(targetText))
         private set
     var typed: List<String> = emptyList()
         private set
@@ -70,7 +76,7 @@ class TypingEngine(targetText: String, val zen: Boolean = false) {
     val typedText: String get() = typed.joinToString("")
 
     fun appendTarget(more: String) {
-        if (!zen) target = target + TextSegmenter.units(more)
+        if (!zen) target = target + TextSegmenter.units(nfc(more))
     }
 
     fun stateAt(i: Int): UnitState = stateOf(typed, i)
@@ -84,13 +90,13 @@ class TypingEngine(targetText: String, val zen: Boolean = false) {
         return when {
             t == expected -> UnitState.CORRECT
             // The last unit may be mid-composition (e.g. "ক্" on the way to "ক্ষ").
-            i == units.lastIndex && t.isNotEmpty() && expected.startsWith(t) -> UnitState.PENDING
+            i == units.lastIndex && t.isNotEmpty() && nfd(expected).startsWith(nfd(t)) -> UnitState.PENDING
             else -> UnitState.INCORRECT
         }
     }
 
     fun update(text: String) {
-        var next = TextSegmenter.units(text)
+        var next = TextSegmenter.units(nfc(text))
         if (!zen && next.size > target.size) next = next.subList(0, target.size).toList()
         val old = typed
         var p = 0
