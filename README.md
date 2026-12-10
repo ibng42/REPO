@@ -1,33 +1,43 @@
-# TypeMaster (Stage 2)
+# TypeMaster (Stage 4)
 
-Native Android typing-practice app (Kotlin, Jetpack Compose, Material 3, MVVM). Package: `com.ibng.typemaster`.
+Native Android typing-practice app built with Kotlin, Jetpack Compose, Material 3, MVVM, Room and DataStore. Package: `com.ibng.typemaster`.
 
-## Status — please read
-- **Never compiled by the author.** The authoring environment had no Android SDK/Gradle/network, so the first real build is the GitHub Actions run. If it fails, send the log.
-- Stage 2 adds: 29 English + 25 Bengali lessons (assets), lesson browser with level filter, on-screen QWERTY keyboard (pressed key, next key, finger zones, home-row markers, show/hide), NFC-safe Bengali comparison.
-- Stage 1 contains: typing engine (+unit tests), Time/Words/Quote/Paragraph/Custom/Zen modes, English + Bengali built-in content, live WPM/CPM/accuracy/timer, pause/restart, result screen with weak keys and consistency, portrait/landscape layouts, dark/light (follows system), CI workflow.
-- **Not yet built:** lesson progress/scores persistence, Room/DataStore, history, backup/restore, charts, settings screen, sound (Stages 3–4).
-- The on-screen keyboard is English QWERTY only. For Bengali it is replaced by a note, because no Avro/Bijoy layout is implemented.
-- Bengali lesson text should be proof-read by a native speaker.
+## Stage 4 additions
+- Settings screen with System / Light / Dark theme selection.
+- Persisted typing font scale, typing area width, timer visibility, on-screen keyboard visibility, keyboard-sound preference and daily test goal using DataStore.
+- JSON backup export and import for Room test sessions and lesson progress. Import validates the TypeMaster backup marker/version and replaces the current records transactionally.
+- Reset All Progress clears test history, lesson progress and saved app preferences after confirmation.
+- Daily goal progress based on the number of completed saved tests.
+- Daily streak based on local calendar days with at least one completed saved test.
+- XP and level summary derived from saved correct characters and accuracy.
+- Achievement badges for first test, 10/100 tests, 30 WPM, 98% accuracy and 7-day streak.
+- Daily challenge (date-based target of 1–3 completed tests).
+- Self speed comparison: average WPM against personal-best WPM.
 
-## Lesson file format
-`app/src/main/assets/<english|bengali>/lessons.txt`: a header line `@lesson id | LEVEL | CATEGORY | title`, then body lines (joined by spaces). `#` lines are comments. Unit tests check that every English lesson character exists on the on-screen keyboard.
-- Bengali: input comes from whatever Bengali keyboard (IME) is installed. There is **no built-in Avro/Bijoy engine**.
-- No Gradle wrapper jar is included (binary). CI uses `gradle/actions/setup-gradle` with Gradle 8.10.2. For local use run `gradle wrapper --gradle-version 8.10.2` once and commit the generated files.
+## Existing features retained
+- Stage 1 typing engine, timer modes, WPM/CPM/accuracy, result screen and English/Bengali input.
+- Stage 2 lessons, virtual keyboard and finger-zone guidance.
+- Stage 3 Room history, lesson progress and statistics charts.
 
-## Build locally
-Android Studio (Ladybug or newer) → Open the folder → Run. Or: `gradle :app:testDebugUnitTest :app:assembleDebug` (JDK 17, Android SDK 35).
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+## Data and privacy
+- All test history and lesson progress are stored locally on the device.
+- Settings are stored locally using Preferences DataStore.
+- No login, backend, cloud sync or new internet permission is added.
+- JSON import replaces existing test history and lesson progress; export currently includes those Room records, not DataStore preferences.
+- Reset All Progress deletes all Room history/progress and resets DataStore preferences.
 
-## GitHub
-1. Create an empty repository, push this folder (`git init && git add . && git commit -m "TypeMaster stage 1" && git remote add origin <url> && git push -u origin main`).
-2. Open **Actions → Android CI** → latest run → **Artifacts → typemaster-debug-apk**.
-3. Release build: Actions → Android CI → *Run workflow* → tick `build_release`.
-   Without secrets the release APK is **unsigned** and cannot be installed. To sign, add repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+## Known limitations
+- The keyboard sound setting is persisted, but audible key playback is not yet connected to the typing engine.
+- Font family selection and a custom font picker are not included; font size is adjustable.
+- Speed comparison is against the user's own average and personal best, not other users.
+- XP, levels, streaks and badges are derived from saved test history; deleting history can reduce these values.
+- Avro/Bijoy are not bundled as input engines; Bengali typing uses an installed Android IME.
 
-## Keyboard shortcuts (physical keyboard)
-`Esc` pause/resume · `Ctrl+R` restart · `Ctrl+V` blocked (paste is not allowed during a test).
+## Build
+- JDK 17, Android SDK 35, Gradle 8.10.2.
+- Run tests and debug APK: `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`.
+- APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+- GitHub Actions workflow: `.github/workflows/android.yml`; it uploads the debug APK as `typemaster-debug-apk`.
 
-## Metrics
-WPM = (correct units / 5) / minutes. CPM = correct units / minutes. Accuracy = correct keystrokes / all keystrokes.
-For Bengali a "unit" is a grapheme cluster (e.g. ক্ষ and কি are one unit each). Consistency = 100 − coefficient of variation of per-second speed (shown only with ≥3 seconds of data).
+## Lesson content
+Lesson assets are in `app/src/main/assets/english/lessons.txt` and `app/src/main/assets/bengali/lessons.txt`. Bengali lesson text should be proof-read by a native speaker.

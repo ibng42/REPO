@@ -23,7 +23,7 @@ fun KeyboardSection(vm: TypingViewModel, language: Language, landscape: Boolean)
                 pressed = pressed?.unit,
                 showFingerZones = prefs.fingerZones,
                 showHomeRow = prefs.homeRow,
-                keyHeight = if (landscape) 24.dp else 34.dp
+                keyHeight = if (landscape) 27.dp else 34.dp
             )
         } else {
             Text(

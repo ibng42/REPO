@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +78,8 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
     val title by vm.sessionTitle.collectAsStateWithLifecycle()
     val session by vm.session.collectAsStateWithLifecycle()
     val fontScale by vm.fontScale.collectAsStateWithLifecycle()
+    val showTimer by vm.showTimer.collectAsStateWithLifecycle()
+    val typingWidth by vm.typingWidth.collectAsStateWithLifecycle()
 
     BackHandler(onBack = onExit)
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.pause() }
@@ -106,31 +109,53 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
             Modifier.padding(inner).fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(if (landscape) 6.dp else 10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onExit) { Text("← Back") }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = { vm.setKeyboardPrefs { it.copy(show = !it.show) } }) { Text("Keys") }
-                TextButton(onClick = { vm.adjustFont(-0.1f) }) { Text("A−") }
-                TextButton(onClick = { vm.adjustFont(0.1f) }) { Text("A+") }
-            }
+            val timeText = if (live.timeLeftMs != null) formatClock((live.timeLeftMs!! + 999) / 1000)
+            else formatClock(live.elapsedMs / 1000)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val timeText = if (live.timeLeftMs != null) formatClock((live.timeLeftMs!! + 999) / 1000)
-                else formatClock(live.elapsedMs / 1000)
-                MetricTile("Time", timeText, Modifier.weight(1f))
-                MetricTile("WPM", live.wpm.toInt().toString(), Modifier.weight(1f))
-                MetricTile("CPM", live.cpm.toInt().toString(), Modifier.weight(1f))
-                MetricTile("Accuracy", live.accuracy?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(1f))
-                MetricTile("Errors", live.errors.toString(), Modifier.weight(1f))
+            if (landscape) {
+                // Landscape: one compact toolbar, matching the supplied reference layout.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    TextButton(onClick = onExit, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
+                        Text("← Back", fontSize = 11.sp, maxLines = 1)
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        modifier = Modifier.weight(0.9f)
+                    )
+                    if (showTimer) CompactMetric("Time", timeText, Modifier.weight(0.72f))
+                    CompactMetric("WPM", live.wpm.toInt().toString(), Modifier.weight(0.72f))
+                    CompactMetric("CPM", live.cpm.toInt().toString(), Modifier.weight(0.72f))
+                    CompactMetric("Accuracy", live.accuracy?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(0.9f))
+                    CompactMetric("Errors", live.errors.toString(), Modifier.weight(0.72f))
+                    TextButton(onClick = { vm.setKeyboardPrefs { it.copy(show = !it.show) } }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)) { Text("Keys", fontSize = 11.sp) }
+                    TextButton(onClick = { vm.adjustFont(-0.1f) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 0.dp)) { Text("A−", fontSize = 11.sp) }
+                    TextButton(onClick = { vm.adjustFont(0.1f) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 0.dp)) { Text("A+", fontSize = 11.sp) }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onExit) { Text("← Back") }
+                    Text(text = title, style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.setKeyboardPrefs { it.copy(show = !it.show) } }) { Text("Keys") }
+                    TextButton(onClick = { vm.adjustFont(-0.1f) }) { Text("A−") }
+                    TextButton(onClick = { vm.adjustFont(0.1f) }) { Text("A+") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (showTimer) MetricTile("Time", timeText, Modifier.weight(1f))
+                    MetricTile("WPM", live.wpm.toInt().toString(), Modifier.weight(1f))
+                    MetricTile("CPM", live.cpm.toInt().toString(), Modifier.weight(1f))
+                    MetricTile("Accuracy", live.accuracy?.let { "${it.toInt()}%" } ?: "—", Modifier.weight(1f))
+                    MetricTile("Errors", live.errors.toString(), Modifier.weight(1f))
+                }
             }
 
             Card(
-                Modifier.weight(1f).fillMaxWidth().clickable {
+                Modifier.weight(1f).fillMaxWidth(typingWidth / 100f).clickable {
                     if (!paused) {
                         focusRequester.requestFocus()
                         keyboard?.show()
@@ -164,19 +189,21 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
 
             KeyboardSection(vm, config.language, landscape)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = { if (paused) vm.resume() else vm.pause() },
-                    enabled = phase == Phase.RUNNING || paused,
-                    modifier = Modifier.weight(1f)
-                ) { Text(if (paused) "Resume" else "Pause") }
-                OutlinedButton(onClick = { vm.restart() }, modifier = Modifier.weight(1f)) { Text("Restart") }
-                if (config.mode == TestMode.ZEN) {
-                    Button(
-                        onClick = { vm.finishNow() },
+            if (!landscape) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { if (paused) vm.resume() else vm.pause() },
                         enabled = phase == Phase.RUNNING || paused,
                         modifier = Modifier.weight(1f)
-                    ) { Text("Finish") }
+                    ) { Text(if (paused) "Resume" else "Pause") }
+                    OutlinedButton(onClick = { vm.restart() }, modifier = Modifier.weight(1f)) { Text("Restart") }
+                    if (config.mode == TestMode.ZEN) {
+                        Button(
+                            onClick = { vm.finishNow() },
+                            enabled = phase == Phase.RUNNING || paused,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Finish") }
+                    }
                 }
             }
 
@@ -200,6 +227,15 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
                         if (e.type != KeyEventType.KeyDown) {
                             false
                         } else when {
+                            // Ctrl+Enter restarts the current test; Enter toggles pause/resume.
+                            e.isCtrlPressed && e.key == Key.Enter -> {
+                                vm.restart()
+                                true
+                            }
+                            e.key == Key.Enter -> {
+                                if (phase == Phase.PAUSED) vm.resume() else vm.pause()
+                                true
+                            }
                             e.key == Key.Escape -> {
                                 if (phase == Phase.PAUSED) vm.resume() else vm.pause()
                                 true
@@ -224,6 +260,20 @@ fun TypingScreen(vm: TypingViewModel, onExit: () -> Unit, onFinished: () -> Unit
                     imeAction = ImeAction.None
                 )
             )
+        }
+    }
+}
+
+@Composable
+private fun CompactMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(value, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(" $label", fontSize = 8.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
