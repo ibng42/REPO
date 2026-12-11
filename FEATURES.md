@@ -164,3 +164,15 @@ Coordinates normalized 0–1 relative to screen.
 - `InputMapperService` can now receive a keymap JSON plus screen width/height extras to start the runtime; stopping the service cancels the controller.
 - HOLD, TOGGLE, LONG_PRESS, and REPEAT are intentionally not simulated as taps; persistent touch-down/up injection is a later capability.
 - Current event source remains the app's `InputEventHub`; Android does not deliver arbitrary game-window hardware events to the activity while another app is foreground. System-wide input capture is not included in this stage.
+
+
+## Stage 8.2 — System-wide hardware keyboard capture
+
+- Added `GlobalKeyCaptureService`, an Android AccessibilityService requesting key-event filtering.
+- The user must explicitly enable InputMapper under Android Settings → Accessibility → Installed/Downloaded apps.
+- Key-down and key-up events are forwarded to `InputEventHub` across apps.
+- The service always returns `false`: it observes events and does not block normal keyboard input.
+- Accessibility window-content retrieval is disabled.
+- MainActivity no longer republishes local key events, avoiding duplicate key events when the accessibility service is active.
+- This stage captures hardware keyboard events only. System-wide mouse motion/button capture is not implemented; generic mouse events remain app-window scoped.
+- Accessibility service enablement and actual device behavior must be verified on a physical Android device.
