@@ -20,8 +20,4 @@
         android:id="@+id/devicesFragment"
         android:icon="@android:drawable/ic_menu_manage"
         android:title="@string/nav_devices" />
-    <item
-        android:id="@+id/settingsFragment"
-        android:icon="@android:drawable/ic_menu_preferences"
-        android:title="@string/nav_settings" />
 </menu>

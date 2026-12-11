@@ -26,7 +26,23 @@ class MainActivity : AppCompatActivity() {
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
 
+        // BottomNavigationView supports a maximum of five destinations.
+        // Secondary destinations (Macros and Settings) live in the toolbar overflow menu.
         binding.bottomNav.setupWithNavController(navController)
+        binding.toolbar.inflateMenu(R.menu.main_toolbar_menu)
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.macrosFragment -> {
+                    navController.navigate(R.id.macrosFragment)
+                    true
+                }
+                R.id.settingsFragment -> {
+                    navController.navigate(R.id.settingsFragment)
+                    true
+                }
+                else -> false
+            }
+        }
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.toolbar.title = destination.label

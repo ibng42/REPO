@@ -106,3 +106,9 @@ Coordinates normalized 0–1 relative to screen.
 - [x] Correct eight-direction sector selection at 45-degree boundaries.
 - [x] Align right-movement test with dead-zone remapping formula.
 - [x] Assert diagonal vector orientation and magnitude cap.
+
+
+## Stage 4.2 UI stability fix
+- [x] Keep BottomNavigationView at its supported five-item maximum.
+- [x] Move Macros and Settings into the toolbar overflow menu.
+- [x] Preserve navigation destinations and existing feature screens.

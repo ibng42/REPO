@@ -80,3 +80,10 @@ This is an original educational / personal project. Respect game Terms of Servic
 - Fixed eight-way analog-stick direction sector rounding (diagonal inputs now map to the correct diagonal direction).
 - Updated the right-movement unit test to verify the intended dead-zone remapping behavior.
 - Added assertions that diagonal output preserves the expected X/Y signs and remains capped.
+
+
+## Stage 4.2 startup crash fix
+
+- Limited the bottom navigation menu to five primary destinations (Home, Games, Editor, Keymaps, Devices).
+- Moved Macros and Settings to the toolbar overflow menu to respect Material `BottomNavigationView`'s five-item maximum.
+- Kept both destinations connected to the existing Navigation graph.
