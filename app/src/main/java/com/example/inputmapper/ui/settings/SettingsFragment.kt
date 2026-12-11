@@ -9,6 +9,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.example.inputmapper.root.RootAccessManager
+import com.example.inputmapper.root.RootCheckResult
 import androidx.fragment.app.Fragment
 import com.example.inputmapper.service.overlay.FloatingControlsService
 import com.example.inputmapper.BuildConfig
@@ -45,7 +51,31 @@ class SettingsFragment : Fragment() {
         binding.cardCursor.setOnClickListener { soon() }
         binding.cardOverlay.setOnClickListener { startOverlay() }
         binding.cardAdb.setOnClickListener { soon() }
+        binding.cardRoot.setOnClickListener { checkRootAccess() }
+        binding.btnRootCheck.setOnClickListener { checkRootAccess() }
         binding.cardBackup.setOnClickListener { soon() }
+    }
+
+    private fun checkRootAccess() {
+        binding.btnRootCheck.isEnabled = false
+        binding.tvRootStatus.text = getString(R.string.root_checking)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { RootAccessManager.checkRootAccess() }
+            if (_binding == null) return@launch
+            binding.btnRootCheck.isEnabled = true
+            when (result) {
+                is RootCheckResult.Granted -> {
+                    binding.tvRootStatus.text = getString(R.string.root_granted, result.identity)
+                    Toast.makeText(requireContext(), R.string.root_granted_toast, Toast.LENGTH_SHORT).show()
+                }
+                is RootCheckResult.Denied -> {
+                    binding.tvRootStatus.text = getString(R.string.root_denied, result.details)
+                }
+                is RootCheckResult.Unavailable -> {
+                    binding.tvRootStatus.text = getString(R.string.root_unavailable, result.reason)
+                }
+            }
+        }
     }
 
     private fun startOverlay() {

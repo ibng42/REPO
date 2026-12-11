@@ -1,6 +1,6 @@
 # Input Mapper
 
-Clean-room Android keyboard & mouse mapping application (Stage 6 foundation).
+Clean-room Android keyboard & mouse mapping application (Stage 7 foundation).
 
 Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemented from scratch with original code. Uses only legitimate user-authorized mechanisms (Shizuku / wireless ADB in later stages). No proprietary assets or reverse-engineered source.
 
@@ -13,6 +13,12 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 - DataStore preferences
 - Foreground service skeleton with notification
 - GitHub Actions CI (test + lint + assembleDebug + artifact upload)
+
+### Stage 7 — Root activation (initial)
+- Settings includes an explicit Root Access check.
+- Tapping Activate / Check Root launches `su -c id`, allowing the installed root manager to display its authorization prompt.
+- Reports granted, denied, or unavailable states; no root commands are run automatically at startup.
+- The check is read-only and does not yet provide touch injection or a persistent root service.
 
 ### Stage 6 — Macro sequencer
 - Create, edit, preview and delete saved macro sequences.
@@ -58,7 +64,7 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 | 4 | Look-zone math, analog-stick math & floating utility overlay (implemented) |
 | 5 | Keymap import/export & validation (implemented) |
 | 6 | Macro system (implemented) |
-| 7 | Shizuku + ADB integration & diagnostics |
+| 7 | Root activation (initial check delivered); Shizuku + ADB integration & diagnostics remain |
 | 8 | Polish, tests, performance |
 
 ## Requirements
@@ -81,7 +87,7 @@ The floating panel is a draggable visual overlay only. Look-zone and analog-stic
 
 ## Limitations (honest)
 
-Android does **not** allow ordinary apps to inject arbitrary touch events into other apps. Real mapping requires elevated, user-authorized access (Shizuku service or wireless debugging / ADB). Stage 7 will implement the supported paths and surface clear diagnostics when they are unavailable. Root is optional and not required for the planned Shizuku/ADB path.
+Android does **not** allow ordinary apps to inject arbitrary touch events into other apps. Real mapping requires elevated, user-authorized access (Shizuku service or wireless debugging / ADB). Stage 7 will implement the supported paths and surface clear diagnostics when they are unavailable. Root is optional and not required for the Shizuku/ADB path. Stage 7 currently checks root authorization only; it does not yet implement a privileged input-injection service.
 
 ## License
 

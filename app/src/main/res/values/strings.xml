@@ -67,6 +67,14 @@
     <string name="settings_cursor">Cursor</string>
     <string name="settings_overlay">Overlay</string>
     <string name="settings_adb">ADB / Shizuku</string>
+    <string name="root_access_title">Root Access</string>
+    <string name="root_not_checked">Root permission has not been checked.</string>
+    <string name="root_activate">Activate / Check Root</string>
+    <string name="root_checking">Waiting for root authorization…</string>
+    <string name="root_granted">Root access granted. Identity: %1$s</string>
+    <string name="root_denied">Root access denied. Details: %1$s</string>
+    <string name="root_unavailable">Root unavailable. %1$s</string>
+    <string name="root_granted_toast">Root access is active for this check.</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_about">About</string>
     <string name="settings_about_version">Version %1$s (Stage 1)</string>

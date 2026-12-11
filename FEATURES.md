@@ -125,3 +125,10 @@ Coordinates normalized 0–1 relative to screen.
 ## Stage 6 boundaries
 - Actual cross-app key/touch delivery is not implemented. The sequencer is intentionally decoupled from privileged input delivery; Stage 7 will connect an authorized Shizuku/ADB path.
 - Macro steps are limited to keyboard events and delays; loops, conditions and touch gestures are not part of this stage.
+
+
+## Stage 7 — Root activation (initial)
+- Settings provides an explicit Activate / Check Root action.
+- The app invokes only `su -c id` to ask the root manager for authorization and verify UID 0.
+- UI distinguishes granted, denied, and unavailable states.
+- No root command runs automatically at startup; this is a permission diagnostic, not yet an input-injection backend.
