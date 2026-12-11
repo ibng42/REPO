@@ -1,6 +1,6 @@
 # Input Mapper
 
-Clean-room Android keyboard & mouse mapping application (Stage 1 foundation).
+Clean-room Android keyboard & mouse mapping application (Stage 4 foundation).
 
 Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemented from scratch with original code. Uses only legitimate user-authorized mechanisms (Shizuku / wireless ADB in later stages). No proprietary assets or reverse-engineered source.
 
@@ -13,6 +13,13 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 - DataStore preferences
 - Foreground service skeleton with notification
 - GitHub Actions CI (test + lint + assembleDebug + artifact upload)
+
+### Stage 4 — Look, analog & floating controls
+- Pure look-zone delta scaling with per-axis sensitivity, dead-zone and clamping
+- Pure analog-stick vector normalization, dead-zone and eight-way direction classification
+- Draggable floating utility overlay with explicit overlay permission flow and close control
+- Unit tests for look and analog calculations
+- Overlay is visual only; no cross-app touch injection is implemented
 
 ### Stage 3 — Mapping editor
 - Zone types (Key / Look / Analog / Macro / …)
@@ -35,7 +42,7 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 |-------|--------|
 | 2 | Keyboard / mouse detection & input events |
 | 3 | Visual mapping editor & zones |
-| 4 | Look zone, analog stick, floating controls |
+| 4 | Look-zone math, analog-stick math & floating utility overlay (implemented) |
 | 5 | Keymap import/export & validation |
 | 6 | Macro system |
 | 7 | Shizuku + ADB integration & diagnostics |
@@ -54,6 +61,10 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 ```
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`
+
+## Stage 4 limitations (honest)
+
+The floating panel is a draggable visual overlay only. Look-zone and analog-stick math are implemented as tested pure logic, but are not yet connected to a cross-app runtime mapping/injection pipeline.
 
 ## Limitations (honest)
 

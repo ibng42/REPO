@@ -39,6 +39,10 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".service.overlay.FloatingControlsService"
+            android:exported="false" />
+
         <!-- Foreground service placeholder for Stage 1 (full implementation later) -->
         <service
             android:name=".service.foreground.InputMapperService"

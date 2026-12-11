@@ -87,3 +87,16 @@ Coordinates normalized 0–1 relative to screen.
 - MappingCanvasView: grid, drag move, resize handle, selection, color by type
 - Editor UI: add zones, assign key (hardware capture), modes Hold/Tap/Toggle, enable, undo/redo, save to Room
 - Unit test KeymapJsonTest
+
+
+## Stage 4 delivered
+- `LookZoneMath`: per-axis sensitivity, dead-zone suppression, finite-value handling and output clamping
+- `AnalogStickMath`: normalized vector, dead-zone, magnitude cap and eight-way direction
+- `FloatingControlsService`: draggable application-overlay utility panel with close action
+- Settings → Overlay opens the Android overlay permission screen when needed, then starts the panel
+- Unit tests for look and analog math
+
+## Stage 4 boundaries
+- Overlay is a visual utility panel, not a touch injector.
+- Math components are reusable runtime primitives but are not yet wired to cross-app input injection.
+- Actual touch injection, Shizuku/ADB authorization and game-level mapping remain later-stage work.

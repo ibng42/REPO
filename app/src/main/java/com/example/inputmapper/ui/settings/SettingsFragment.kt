@@ -1,11 +1,16 @@
 package com.example.inputmapper.ui.settings
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import com.example.inputmapper.service.overlay.FloatingControlsService
 import com.example.inputmapper.BuildConfig
 import com.example.inputmapper.R
 import com.example.inputmapper.databinding.FragmentSettingsBinding
@@ -14,6 +19,7 @@ class SettingsFragment : Fragment() {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
+    private var startOverlayAfterPermission = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -37,9 +43,32 @@ class SettingsFragment : Fragment() {
         binding.cardInput.setOnClickListener { soon() }
         binding.cardMouse.setOnClickListener { soon() }
         binding.cardCursor.setOnClickListener { soon() }
-        binding.cardOverlay.setOnClickListener { soon() }
+        binding.cardOverlay.setOnClickListener { startOverlay() }
         binding.cardAdb.setOnClickListener { soon() }
         binding.cardBackup.setOnClickListener { soon() }
+    }
+
+    private fun startOverlay() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(requireContext())) {
+            startOverlayAfterPermission = true
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${requireContext().packageName}")
+            )
+            startActivity(intent)
+            Toast.makeText(requireContext(), "Allow display over other apps, then return here", Toast.LENGTH_LONG).show()
+            return
+        }
+        requireContext().startService(Intent(requireContext(), FloatingControlsService::class.java))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (startOverlayAfterPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            Settings.canDrawOverlays(requireContext())) {
+            startOverlayAfterPermission = false
+            requireContext().startService(Intent(requireContext(), FloatingControlsService::class.java))
+        }
     }
 
     override fun onDestroyView() {
