@@ -43,7 +43,7 @@ class InputEventHub {
         val mapped = MappedInputEvent.Key(
             keyCode = event.keyCode,
             scanCode = event.scanCode,
-            down = event.action == KeyEvent.ACTION_DOWN //|| event.action == KeyEvent.ACTION_MULTIPLE,
+            down = event.action == KeyEvent.ACTION_DOWN, //|| event.action == KeyEvent.ACTION_MULTIPLE
             metaState = event.metaState,
             deviceId = event.deviceId,
             eventTime = event.eventTime
