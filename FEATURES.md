@@ -36,6 +36,14 @@ Public information indicates:
 - GitHub Actions workflow producing debug APK artifact
 - Unit test stub
 
+## Stage 2 delivered
+
+- DeviceMonitor (InputManager listener, keyboard/mouse classification)
+- InputEventHub (key / mouse button / relative move / scroll)
+- Live Devices UI + session counters
+- Home card reflects connected peripherals
+- MainActivity event dispatch (observation only)
+
 ## Next stages (planned)
 
 - **2** InputDevice detection (keyboard/mouse), event pipeline

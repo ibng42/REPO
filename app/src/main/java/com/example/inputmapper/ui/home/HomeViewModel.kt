@@ -5,14 +5,17 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.inputmapper.InputMapperApp
 import com.example.inputmapper.domain.model.DeviceStatus
 import com.example.inputmapper.domain.model.IntegrationStatus
 import com.example.inputmapper.domain.model.ServiceState
+import com.example.inputmapper.input.DeviceMonitor
 import com.example.inputmapper.service.foreground.InputMapperService
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
@@ -25,28 +28,38 @@ data class HomeUiState(
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private val monitor = DeviceMonitor.getInstance(application)
+
+    private val _serviceState = MutableStateFlow(InputMapperService.currentState)
+    private val _integration = MutableStateFlow(
+        IntegrationStatus(
+            message = "Shizuku/ADB integration arrives in Stage 7"
+        )
+    )
+
+    val uiState: StateFlow<HomeUiState> = combine(
+        _serviceState,
+        _integration,
+        monitor.status
+    ) { service, integration, devices ->
+        HomeUiState(
+            serviceState = service,
+            integration = integration,
+            devices = devices,
+            activeGameName = "None",
+            activeKeymapName = "None"
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeUiState())
 
     init {
+        monitor.start()
         refresh()
     }
 
     fun refresh() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                serviceState = InputMapperService.currentState,
-                // Stage 1: placeholders – real checks in Stage 7
-                integration = IntegrationStatus(
-                    shizukuAvailable = false,
-                    shizukuPermissionGranted = false,
-                    adbConnected = false,
-                    message = "Shizuku/ADB integration arrives in Stage 7"
-                ),
-                devices = DeviceStatus(), // Stage 2
-                activeGameName = "None",
-                activeKeymapName = "None"
-            )
+            _serviceState.value = InputMapperService.currentState
+            monitor.refresh()
         }
     }
 
@@ -54,7 +67,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val ctx = getApplication<Application>()
         val intent = Intent(ctx, InputMapperService::class.java)
         ContextCompat.startForegroundService(ctx, intent)
-        _uiState.value = _uiState.value.copy(serviceState = ServiceState.RUNNING)
+        _serviceState.value = ServiceState.RUNNING
     }
 
     fun stopService() {
@@ -63,6 +76,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             action = InputMapperService.ACTION_STOP
         }
         ctx.startService(intent)
-        _uiState.value = _uiState.value.copy(serviceState = ServiceState.STOPPED)
+        _serviceState.value = ServiceState.STOPPED
     }
 }

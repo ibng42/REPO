@@ -49,14 +49,7 @@ class HomeFragment : Fragment() {
                         ServiceState.STOPPED -> getString(R.string.status_stopped)
                     }
                     binding.tvShizukuStatus.text = state.integration.message
-                    binding.tvDevicesStatus.text = if (state.devices.keyboardConnected || state.devices.mouseConnected) {
-                        listOfNotNull(
-                            state.devices.keyboardName?.let { "KB: $it" },
-                            state.devices.mouseName?.let { "Mouse: $it" }
-                        ).joinToString(", ")
-                    } else {
-                        getString(R.string.devices_none)
-                    }
+                    binding.tvDevicesStatus.text = state.devices.summary
                     binding.tvActiveGame.text = state.activeGameName
                 }
             }

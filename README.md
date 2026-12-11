@@ -4,15 +4,23 @@ Clean-room Android keyboard & mouse mapping application (Stage 1 foundation).
 
 Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemented from scratch with original code. Uses only legitimate user-authorized mechanisms (Shizuku / wireless ADB in later stages). No proprietary assets or reverse-engineered source.
 
-## Stage 1 — What is implemented
+## Implemented so far
 
+### Stage 1 — Foundation
 - Native Kotlin Android project (MVVM, XML + Material 3)
 - Bottom navigation: Home, Games, Editor, Keymaps, Devices, Settings
 - Room database (games + keymaps)
 - DataStore preferences
 - Foreground service skeleton with notification
 - GitHub Actions CI (test + lint + assembleDebug + artifact upload)
-- Installable debug APK structure
+
+### Stage 2 — Input devices
+- `DeviceMonitor`: discovers keyboards/mice via InputManager (add/remove callbacks)
+- Filters virtual/touchscreen noise; prefers external OTG/BT peripherals
+- `InputEventHub`: normalizes KeyEvent + mouse motion/button/scroll into a SharedFlow
+- MainActivity dispatches key/generic motion into the hub (observe only, no consume)
+- Devices screen: live list, refresh, session input stats
+- Home dashboard shows live device summary
 
 ## Stages remaining
 
