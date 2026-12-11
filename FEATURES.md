@@ -79,3 +79,11 @@ Public information indicates:
 ```
 
 Coordinates normalized 0–1 relative to screen.
+
+## Stage 3 delivered
+
+- Zone models: KEY, LOOK, ANALOG, FREE_LOOK, MACRO, PASSTHROUGH
+- KeymapDocument + KeymapJson (versioned JSON, validate, round-trip)
+- MappingCanvasView: grid, drag move, resize handle, selection, color by type
+- Editor UI: add zones, assign key (hardware capture), modes Hold/Tap/Toggle, enable, undo/redo, save to Room
+- Unit test KeymapJsonTest

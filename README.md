@@ -14,6 +14,13 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 - Foreground service skeleton with notification
 - GitHub Actions CI (test + lint + assembleDebug + artifact upload)
 
+### Stage 3 — Mapping editor
+- Zone types (Key / Look / Analog / Macro / …)
+- Visual canvas: move, resize, select
+- Key assignment via hardware key capture
+- Action modes: Hold / Tap / Toggle
+- Undo/redo + save keymap JSON to Room
+
 ### Stage 2 — Input devices
 - `DeviceMonitor`: discovers keyboards/mice via InputManager (add/remove callbacks)
 - Filters virtual/touchscreen noise; prefers external OTG/BT peripherals

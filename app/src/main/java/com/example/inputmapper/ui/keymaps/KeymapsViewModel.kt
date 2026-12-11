@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.inputmapper.InputMapperApp
 import com.example.inputmapper.data.database.entity.KeymapEntity
+import com.example.inputmapper.mapping.KeymapJson
+import com.example.inputmapper.mapping.zones.KeymapDocument
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -19,10 +21,13 @@ class KeymapsViewModel(application: Application) : AndroidViewModel(application)
 
     fun createSampleKeymap() {
         viewModelScope.launch {
-            repo.create(
-                name = "Sample Keymap ${System.currentTimeMillis() % 1000}",
-                jsonContent = """{"version":1,"zones":[]}"""
-            )
+            val doc = KeymapDocument(name = "Keymap ${System.currentTimeMillis() % 10000}")
+            val json = KeymapJson.toJson(doc)
+            repo.create(doc.name, null, json)
         }
+    }
+
+    fun delete(id: Long) {
+        viewModelScope.launch { repo.delete(id) }
     }
 }

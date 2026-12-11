@@ -8,6 +8,7 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.example.inputmapper.databinding.ActivityMainBinding
 import com.example.inputmapper.input.InputEventHub
+import com.example.inputmapper.ui.editor.EditorFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -33,7 +34,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        // Observe for mapping / stats; do not consume so UI stays responsive
+        // Editor key-capture takes priority
+        val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment)
+        val current = navHost?.childFragmentManager?.primaryNavigationFragment
+        if (current is EditorFragment && current.handleKeyEvent(event)) {
+            return true
+        }
         inputHub.onKeyEvent(event)
         return super.dispatchKeyEvent(event)
     }
