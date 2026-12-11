@@ -14,6 +14,12 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 - Foreground service skeleton with notification
 - GitHub Actions CI (test + lint + assembleDebug + artifact upload)
 
+### Stage 5 — Keymap import, export & validation
+- Import `.json` keymaps using Android Storage Access Framework (no broad storage permission).
+- Export each saved keymap as a portable, formatted JSON file.
+- Validate format/version, zone count, unique IDs, zone bounds, key codes and sensitivity values before import/export.
+- Confirm before deleting a saved keymap; imports create a new entry and do not overwrite existing profiles.
+
 ### Stage 4 — Look, analog & floating controls
 - Pure look-zone delta scaling with per-axis sensitivity, dead-zone and clamping
 - Pure analog-stick vector normalization, dead-zone and eight-way direction classification
@@ -43,7 +49,7 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 | 2 | Keyboard / mouse detection & input events |
 | 3 | Visual mapping editor & zones |
 | 4 | Look-zone math, analog-stick math & floating utility overlay (implemented) |
-| 5 | Keymap import/export & validation |
+| 5 | Keymap import/export & validation (implemented) |
 | 6 | Macro system |
 | 7 | Shizuku + ADB integration & diagnostics |
 | 8 | Polish, tests, performance |
@@ -87,3 +93,9 @@ This is an original educational / personal project. Respect game Terms of Servic
 - Limited the bottom navigation menu to five primary destinations (Home, Games, Editor, Keymaps, Devices).
 - Moved Macros and Settings to the toolbar overflow menu to respect Material `BottomNavigationView`'s five-item maximum.
 - Kept both destinations connected to the existing Navigation graph.
+
+
+## Stage 5 format
+- JSON format identifier: `input-mapper-keymap`; current schema version: `1`.
+- Maximum import size: 1 MB; maximum zones per keymap: 200.
+- Imports are validated before being added to Room. Existing keymaps are never overwritten by import.

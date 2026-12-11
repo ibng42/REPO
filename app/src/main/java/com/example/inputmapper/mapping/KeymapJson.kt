@@ -8,13 +8,16 @@ import com.example.inputmapper.mapping.zones.ZoneType
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Documented JSON keymap format (v1). No external JSON library required.
- */
+/** Versioned, portable JSON format for Input Mapper keymaps. */
 object KeymapJson {
+    const val CURRENT_VERSION = 1
+    const val MAX_ZONES = 200
+    const val MAX_JSON_CHARS = 1_000_000
+    private const val MAX_ANDROID_KEY_CODE = 288
 
     fun toJson(doc: KeymapDocument): String {
         val root = JSONObject()
+        root.put("format", "input-mapper-keymap")
         root.put("version", doc.version)
         root.put("name", doc.name)
         root.put("packageName", doc.packageName ?: JSONObject.NULL)
@@ -23,114 +26,115 @@ object KeymapJson {
         root.put("lookZoneId", doc.lookZoneId ?: JSONObject.NULL)
         root.put("cursorVisible", doc.cursorVisible)
         val arr = JSONArray()
-        doc.zones.forEach { z -> arr.put(zoneToJson(z)) }
+        doc.zones.forEach { arr.put(zoneToJson(it)) }
         root.put("zones", arr)
         return root.toString(2)
     }
 
     fun fromJson(json: String): KeymapDocument {
+        require(json.length <= MAX_JSON_CHARS) { "Keymap file is too large" }
         val root = JSONObject(json)
-        val version = root.optInt("version", 1)
-        val name = root.optString("name", "Untitled")
-
-        val packageName: String? =
-            if (root.isNull("packageName")) null else root.getString("packageName")
-
+        val version = root.optInt("version", CURRENT_VERSION)
+        require(version == CURRENT_VERSION) { "Unsupported keymap version: $version" }
         val zonesArr = root.optJSONArray("zones") ?: JSONArray()
+        require(zonesArr.length() <= MAX_ZONES) { "Too many zones (maximum $MAX_ZONES)" }
         val zones = mutableListOf<MappingZone>()
-        for (i in 0 until zonesArr.length()) {
-            zones += zoneFromJson(zonesArr.getJSONObject(i))
-        }
-
-        val lookZoneId: String? =
-            if (root.isNull("lookZoneId")) null else root.getString("lookZoneId")
-
+        for (i in 0 until zonesArr.length()) zones += zoneFromJson(zonesArr.getJSONObject(i))
         return KeymapDocument(
             version = version,
-            name = name,
-            packageName = packageName,
+            name = root.optString("name", "Untitled"),
+            packageName = if (root.isNull("packageName")) null else root.optString("packageName"),
             zones = zones,
             mouseSensitivityX = root.optDouble("mouseSensitivityX", 1.0).toFloat(),
             mouseSensitivityY = root.optDouble("mouseSensitivityY", 1.0).toFloat(),
-            lookZoneId = lookZoneId,
+            lookZoneId = if (root.isNull("lookZoneId")) null else root.optString("lookZoneId"),
             cursorVisible = root.optBoolean("cursorVisible", true)
         )
     }
 
-    private fun zoneToJson(z: MappingZone): JSONObject {
-        val o = JSONObject()
-        o.put("id", z.id)
-        o.put("type", z.type.name)
-        o.put("name", z.name)
-        o.put("enabled", z.enabled)
-        o.put("x", z.rect.x.toDouble())
-        o.put("y", z.rect.y.toDouble())
-        o.put("w", z.rect.w.toDouble())
-        o.put("h", z.rect.h.toDouble())
-        o.put("actionMode", z.actionMode.name)
-        o.put("sensitivityX", z.sensitivityX.toDouble())
-        o.put("sensitivityY", z.sensitivityY.toDouble())
-        o.put("deadZone", z.deadZone.toDouble())
-        o.put("analogRadius", z.analogRadius.toDouble())
-        o.put("macroId", z.macroId ?: JSONObject.NULL)
-        o.put("notes", z.notes)
-        val keys = JSONArray()
-        z.keyCodes.forEach { keys.put(it) }
-        o.put("keyCodes", keys)
-        return o
+    /** Returns null for valid documents, otherwise a human-readable validation error. */
+    fun validationError(json: String): String? = try {
+        require(json.isNotBlank()) { "File is empty" }
+        require(json.length <= MAX_JSON_CHARS) { "File is too large" }
+        val root = JSONObject(json)
+        val format = root.optString("format", "input-mapper-keymap")
+        require(format == "input-mapper-keymap") { "This is not an Input Mapper keymap" }
+        val version = root.optInt("version", -1)
+        require(version == CURRENT_VERSION) { "Unsupported keymap version: $version" }
+        val name = root.optString("name", "").trim()
+        require(name.isNotEmpty() && name.length <= 100) { "Keymap name must be 1–100 characters" }
+        val sx = root.optDouble("mouseSensitivityX", 1.0)
+        val sy = root.optDouble("mouseSensitivityY", 1.0)
+        require(sx.isFinite() && sx in 0.1..10.0 && sy.isFinite() && sy in 0.1..10.0) {
+            "Mouse sensitivity must be between 0.1 and 10"
+        }
+        val zones = root.optJSONArray("zones") ?: JSONArray()
+        require(zones.length() <= MAX_ZONES) { "Too many zones (maximum $MAX_ZONES)" }
+        val ids = HashSet<String>()
+        for (i in 0 until zones.length()) {
+            val z = zones.optJSONObject(i) ?: throw IllegalArgumentException("Zone ${i + 1} is invalid")
+            val id = z.optString("id", "").trim()
+            require(id.isNotEmpty() && ids.add(id)) { "Zone IDs must be present and unique" }
+            require(z.optString("name", "Zone").length <= 80) { "Zone ${i + 1} name is too long" }
+            try { ZoneType.valueOf(z.optString("type", "KEY")) }
+            catch (_: Exception) { throw IllegalArgumentException("Zone ${i + 1} has an unknown type") }
+            try { KeyActionMode.valueOf(z.optString("actionMode", "HOLD")) }
+            catch (_: Exception) { throw IllegalArgumentException("Zone ${i + 1} has an unknown action mode") }
+            val x = z.optDouble("x", Double.NaN)
+            val y = z.optDouble("y", Double.NaN)
+            val w = z.optDouble("w", Double.NaN)
+            val h = z.optDouble("h", Double.NaN)
+            require(listOf(x, y, w, h).all { it.isFinite() } && x >= 0.0 && y >= 0.0 && w > 0.0 && h > 0.0 && x + w <= 1.0 && y + h <= 1.0) {
+                "Zone ${i + 1} is outside the screen bounds"
+            }
+            val dead = z.optDouble("deadZone", 0.05)
+            val radius = z.optDouble("analogRadius", 0.1)
+            val zx = z.optDouble("sensitivityX", 1.0)
+            val zy = z.optDouble("sensitivityY", 1.0)
+            require(dead.isFinite() && dead in 0.0..0.95 && radius.isFinite() && radius in 0.001..1.0 &&
+                zx.isFinite() && zx in 0.1..10.0 && zy.isFinite() && zy in 0.1..10.0) {
+                "Zone ${i + 1} has invalid sensitivity or radius values"
+            }
+            val keys = z.optJSONArray("keyCodes") ?: JSONArray()
+            for (k in 0 until keys.length()) {
+                val code = keys.optInt(k, -1)
+                require(code in 0..MAX_ANDROID_KEY_CODE) { "Zone ${i + 1} has an invalid key code" }
+            }
+        }
+        null
+    } catch (e: Exception) {
+        e.message ?: "Invalid keymap JSON"
+    }
+
+    fun validate(json: String): Boolean = validationError(json) == null
+
+    private fun zoneToJson(z: MappingZone): JSONObject = JSONObject().apply {
+        put("id", z.id); put("type", z.type.name); put("name", z.name); put("enabled", z.enabled)
+        put("x", z.rect.x.toDouble()); put("y", z.rect.y.toDouble())
+        put("w", z.rect.w.toDouble()); put("h", z.rect.h.toDouble())
+        put("actionMode", z.actionMode.name); put("sensitivityX", z.sensitivityX.toDouble())
+        put("sensitivityY", z.sensitivityY.toDouble()); put("deadZone", z.deadZone.toDouble())
+        put("analogRadius", z.analogRadius.toDouble()); put("macroId", z.macroId ?: JSONObject.NULL)
+        put("notes", z.notes); put("keyCodes", JSONArray(z.keyCodes))
     }
 
     private fun zoneFromJson(o: JSONObject): MappingZone {
-        val type = try {
-            ZoneType.valueOf(o.optString("type", "KEY"))
-        } catch (_: Exception) {
-            ZoneType.KEY
-        }
-        val mode = try {
-            KeyActionMode.valueOf(o.optString("actionMode", "HOLD"))
-        } catch (_: Exception) {
-            KeyActionMode.HOLD
-        }
+        val type = ZoneType.valueOf(o.optString("type", "KEY"))
+        val mode = KeyActionMode.valueOf(o.optString("actionMode", "HOLD"))
         val keysArr = o.optJSONArray("keyCodes") ?: JSONArray()
-        val keys = mutableListOf<Int>()
-        for (i in 0 until keysArr.length()) keys += keysArr.getInt(i)
-
-        val macroId: String? =
-            if (o.isNull("macroId")) null else o.getString("macroId")
-
+        val keys = (0 until keysArr.length()).map { keysArr.getInt(it) }
         return MappingZone(
-            id = o.optString("id", java.util.UUID.randomUUID().toString()),
-            type = type,
-            name = o.optString("name", "Zone"),
+            id = o.optString("id"), type = type, name = o.optString("name", "Zone"),
             enabled = o.optBoolean("enabled", true),
-            rect = NormRect(
-                x = o.optDouble("x", 0.4).toFloat(),
-                y = o.optDouble("y", 0.4).toFloat(),
-                w = o.optDouble("w", 0.12).toFloat(),
-                h = o.optDouble("h", 0.12).toFloat()
-            ),
-            keyCodes = keys,
-            actionMode = mode,
+            rect = NormRect(o.optDouble("x", 0.4).toFloat(), o.optDouble("y", 0.4).toFloat(),
+                o.optDouble("w", 0.12).toFloat(), o.optDouble("h", 0.12).toFloat()),
+            keyCodes = keys, actionMode = mode,
             sensitivityX = o.optDouble("sensitivityX", 1.0).toFloat(),
             sensitivityY = o.optDouble("sensitivityY", 1.0).toFloat(),
             deadZone = o.optDouble("deadZone", 0.05).toFloat(),
             analogRadius = o.optDouble("analogRadius", 0.1).toFloat(),
-            macroId = macroId,
+            macroId = if (o.isNull("macroId")) null else o.optString("macroId"),
             notes = o.optString("notes", "")
         )
-    }
-
-    /**
-     * Schema check: version >= 1 এবং সব zone-এর rect ধনাত্মক হতে হবে।
-     * খালি object ("{}") ডিফল্ট (version=1, zones=[]) নিয়ে ভ্যালিড হবে,
-     * কারণ fromJson সব ফিল্ডে সেন্সিবল ডিফল্ট প্রয়োগ করে।
-     */
-    fun validate(json: String): Boolean {
-        return try {
-            val doc = fromJson(json)
-            doc.version >= 1 && doc.zones.all { it.rect.w > 0f && it.rect.h > 0f }
-        } catch (_: Exception) {
-            false
-        }
     }
 }

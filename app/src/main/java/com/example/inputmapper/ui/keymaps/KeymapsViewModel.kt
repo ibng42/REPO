@@ -13,21 +13,45 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class KeymapsViewModel(application: Application) : AndroidViewModel(application) {
-
     private val repo = (application as InputMapperApp).keymapRepository
 
     val keymaps: StateFlow<List<KeymapEntity>> = repo.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun createSampleKeymap() {
+    fun createSampleKeymap(onDone: (Boolean, String) -> Unit = { _, _ -> }) {
         viewModelScope.launch {
-            val doc = KeymapDocument(name = "Keymap ${System.currentTimeMillis() % 10000}")
-            val json = KeymapJson.toJson(doc)
-            repo.create(doc.name, null, json)
+            runCatching {
+                val doc = KeymapDocument(name = "Keymap ${System.currentTimeMillis() % 10000}")
+                repo.create(doc.name, null, KeymapJson.toJson(doc))
+            }.onSuccess { onDone(true, "Created keymap") }
+                .onFailure { onDone(false, it.message ?: "Could not create keymap") }
         }
     }
 
-    fun delete(id: Long) {
-        viewModelScope.launch { repo.delete(id) }
+    fun importJson(json: String, onDone: (Boolean, String) -> Unit) {
+        viewModelScope.launch {
+            val error = KeymapJson.validationError(json)
+            if (error != null) { onDone(false, error); return@launch }
+            runCatching {
+                val document = KeymapJson.fromJson(json)
+                val canonicalJson = KeymapJson.toJson(document)
+                repo.create(document.name, document.packageName, canonicalJson)
+            }.onSuccess { onDone(true, "Imported keymap") }
+                .onFailure { onDone(false, it.message ?: "Import failed") }
+        }
+    }
+
+    fun exportJson(keymap: KeymapEntity): String? {
+        val error = KeymapJson.validationError(keymap.jsonContent)
+        if (error != null) return null
+        return runCatching { KeymapJson.toJson(KeymapJson.fromJson(keymap.jsonContent)) }.getOrNull()
+    }
+
+    fun delete(id: Long, onDone: (Boolean, String) -> Unit = { _, _ -> }) {
+        viewModelScope.launch {
+            runCatching { repo.delete(id) }
+                .onSuccess { onDone(true, "Deleted keymap") }
+                .onFailure { onDone(false, it.message ?: "Delete failed") }
+        }
     }
 }
