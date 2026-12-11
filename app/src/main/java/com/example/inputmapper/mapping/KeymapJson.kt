@@ -32,7 +32,7 @@ object KeymapJson {
         val root = JSONObject(json)
         val version = root.optInt("version", 1)
         val name = root.optString("name", "Untitled")
-        val packageName = if (root.isNull("packageName")) null else root.optString("packageName", null)
+        val packageName = if (root.isNull("packageName")) null else root.optString("packageName", null)  // লাইন ৩৫
         val zonesArr = root.optJSONArray("zones") ?: JSONArray()
         val zones = mutableListOf<MappingZone>()
         for (i in 0 until zonesArr.length()) {
@@ -45,7 +45,7 @@ object KeymapJson {
             zones = zones,
             mouseSensitivityX = root.optDouble("mouseSensitivityX", 1.0).toFloat(),
             mouseSensitivityY = root.optDouble("mouseSensitivityY", 1.0).toFloat(),
-            lookZoneId = if (root.isNull("lookZoneId")) null else root.optString("lookZoneId", null),
+            lookZoneId = if (root.isNull("lookZoneId")) null else root.optString("lookZoneId", null)        // লাইন ৪৮
             cursorVisible = root.optBoolean("cursorVisible", true)
         )
     }
@@ -104,7 +104,7 @@ object KeymapJson {
             sensitivityY = o.optDouble("sensitivityY", 1.0).toFloat(),
             deadZone = o.optDouble("deadZone", 0.05).toFloat(),
             analogRadius = o.optDouble("analogRadius", 0.1).toFloat(),
-            macroId = if (o.isNull("macroId")) null else o.optString("macroId", null),
+            macroId = if (o.isNull("macroId")) null else o.optString("macroId", null)                        // লাইন ১০৭
             notes = o.optString("notes", "")
         )
     }
