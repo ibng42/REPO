@@ -32,12 +32,19 @@ object KeymapJson {
         val root = JSONObject(json)
         val version = root.optInt("version", 1)
         val name = root.optString("name", "Untitled")
-        val packageName = if (root.isNull("packageName")) null else root.optString("packageName", null)  // লাইন ৩৫
+
+        val packageName: String? =
+            if (root.isNull("packageName")) null else root.getString("packageName")
+
         val zonesArr = root.optJSONArray("zones") ?: JSONArray()
         val zones = mutableListOf<MappingZone>()
         for (i in 0 until zonesArr.length()) {
             zones += zoneFromJson(zonesArr.getJSONObject(i))
         }
+
+        val lookZoneId: String? =
+            if (root.isNull("lookZoneId")) null else root.getString("lookZoneId")
+
         return KeymapDocument(
             version = version,
             name = name,
@@ -45,7 +52,7 @@ object KeymapJson {
             zones = zones,
             mouseSensitivityX = root.optDouble("mouseSensitivityX", 1.0).toFloat(),
             mouseSensitivityY = root.optDouble("mouseSensitivityY", 1.0).toFloat(),
-            lookZoneId = if (root.isNull("lookZoneId")) null else root.optString("lookZoneId", null)        // লাইন ৪৮
+            lookZoneId = lookZoneId,
             cursorVisible = root.optBoolean("cursorVisible", true)
         )
     }
@@ -87,6 +94,10 @@ object KeymapJson {
         val keysArr = o.optJSONArray("keyCodes") ?: JSONArray()
         val keys = mutableListOf<Int>()
         for (i in 0 until keysArr.length()) keys += keysArr.getInt(i)
+
+        val macroId: String? =
+            if (o.isNull("macroId")) null else o.getString("macroId")
+
         return MappingZone(
             id = o.optString("id", java.util.UUID.randomUUID().toString()),
             type = type,
@@ -104,16 +115,26 @@ object KeymapJson {
             sensitivityY = o.optDouble("sensitivityY", 1.0).toFloat(),
             deadZone = o.optDouble("deadZone", 0.05).toFloat(),
             analogRadius = o.optDouble("analogRadius", 0.1).toFloat(),
-            macroId = if (o.isNull("macroId")) null else o.optString("macroId", null)                        // লাইন ১০৭
+            macroId = macroId,
             notes = o.optString("notes", "")
         )
     }
 
-    /** Simple schema check: version present and zones array parseable. */
+    /**
+     * Schema check: বাধ্যতামূলক ফিল্ড (version + zones array) থাকতে হবে,
+     * এবং সব zone-এর rect ধনাত্মক হতে হবে। খালি object রিজেক্ট করবে।
+     */
     fun validate(json: String): Boolean {
         return try {
+            val root = JSONObject(json)
+
+            // বাধ্যতামূলক ফিল্ড
+            if (!root.has("version") || root.isNull("version")) return false
+            if (!root.has("zones") || root.isNull("zones")) return false
+            if (root.getJSONArray("zones").length() == 0 && root.length() <= 1) return false
+
             val doc = fromJson(json)
-            doc.version >= 1 && doc.zones.all { it.rect.w > 0 && it.rect.h > 0 }
+            doc.version >= 1 && doc.zones.all { it.rect.w > 0f && it.rect.h > 0f }
         } catch (_: Exception) {
             false
         }
