@@ -1,0 +1,108 @@
+# Feature Analysis & Roadmap
+
+## Reference (Nebula Mouse Pro style)
+
+Public information indicates:
+
+- Keyboard + mouse → touch mapping for games
+- No root required; activation via **Shizuku** or **wireless debugging / ADB**
+- Overlay floating controls
+- Per-game layouts / profiles
+- Mouse sensitivity, look zones, virtual sticks
+- Claims ordinary system-level touch injection after authorized ADB/Shizuku grant
+
+**No APK was provided in this session**, so no DEX/string/native analysis was possible. Implementation is clean-room from the feature list in the project brief and public product descriptions of similar tools (Nebula, Alpha Mouse Pro, Panda Mouse Pro, GG Mouse Pro).
+
+## Android limitations (important)
+
+1. **Ordinary apps cannot inject touches into other apps.**  
+   `Instrumentation`, accessibility services (restricted), and private APIs are blocked or policy-limited. Legitimate paths:
+   - **Shizuku** (user starts a privileged shell service)
+   - **Wireless debugging / ADB** (user pairs device; app uses shell permissions)
+   - Root (optional; not the primary path)
+
+2. Overlay (`SYSTEM_ALERT_WINDOW`) is required for floating panels and is a separate user grant.
+
+3. Game ToS may prohibit external input tools; the app must not claim compatibility guarantees.
+
+4. Performance and latency depend on device, connection type, and how events are injected.
+
+## Stage 1 delivered
+
+- Project structure, Gradle, Material 3 UI, bottom nav
+- Room (Game + Keymap), DataStore
+- Foreground service skeleton + notification
+- Home / Games / Editor / Keymaps / Devices / Settings screens
+- GitHub Actions workflow producing debug APK artifact
+- Unit test stub
+
+## Stage 2 delivered
+
+- DeviceMonitor (InputManager listener, keyboard/mouse classification)
+- InputEventHub (key / mouse button / relative move / scroll)
+- Live Devices UI + session counters
+- Home card reflects connected peripherals
+- MainActivity event dispatch (observation only)
+
+## Next stages (planned)
+
+- **2** InputDevice detection (keyboard/mouse), event pipeline
+- **3** Zone model + visual editor (Key / Look / Analog / Macro / Passthrough)
+- **4** Look zone math, virtual joystick, floating overlay window
+- **5** Versioned JSON keymap schema, import/export
+- **6** Macro sequencer
+- **7** Shizuku binding + ADB diagnostics + authorized injection path
+- **8** Hardening, real metrics where available, polish
+
+## Keymap JSON (planned schema v1)
+
+```json
+{
+  "version": 1,
+  "name": "Example",
+  "packageName": "com.game.example",
+  "zones": [
+    {
+      "type": "key",
+      "id": "uuid",
+      "x": 0.1, "y": 0.8, "w": 0.08, "h": 0.08,
+      "keys": ["W"],
+      "mode": "hold"
+    }
+  ],
+  "mouse": {
+    "sensitivityX": 1.0,
+    "sensitivityY": 1.0,
+    "lookZoneId": "uuid"
+  }
+}
+```
+
+Coordinates normalized 0–1 relative to screen.
+
+## Stage 3 delivered
+
+- Zone models: KEY, LOOK, ANALOG, FREE_LOOK, MACRO, PASSTHROUGH
+- KeymapDocument + KeymapJson (versioned JSON, validate, round-trip)
+- MappingCanvasView: grid, drag move, resize handle, selection, color by type
+- Editor UI: add zones, assign key (hardware capture), modes Hold/Tap/Toggle, enable, undo/redo, save to Room
+- Unit test KeymapJsonTest
+
+
+## Stage 4 delivered
+- `LookZoneMath`: per-axis sensitivity, dead-zone suppression, finite-value handling and output clamping
+- `AnalogStickMath`: normalized vector, dead-zone, magnitude cap and eight-way direction
+- `FloatingControlsService`: draggable application-overlay utility panel with close action
+- Settings → Overlay opens the Android overlay permission screen when needed, then starts the panel
+- Unit tests for look and analog math
+
+## Stage 4 boundaries
+- Overlay is a visual utility panel, not a touch injector.
+- Math components are reusable runtime primitives but are not yet wired to cross-app input injection.
+- Actual touch injection, Shizuku/ADB authorization and game-level mapping remain later-stage work.
+
+
+## Stage 4.1 fixes
+- [x] Correct eight-direction sector selection at 45-degree boundaries.
+- [x] Align right-movement test with dead-zone remapping formula.
+- [x] Assert diagonal vector orientation and magnitude cap.

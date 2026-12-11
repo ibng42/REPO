@@ -73,3 +73,10 @@ Android does **not** allow ordinary apps to inject arbitrary touch events into o
 ## License
 
 This is an original educational / personal project. Respect game Terms of Service and platform rules when using input automation.
+
+
+## Stage 4.1 bug fixes
+
+- Fixed eight-way analog-stick direction sector rounding (diagonal inputs now map to the correct diagonal direction).
+- Updated the right-movement unit test to verify the intended dead-zone remapping behavior.
+- Added assertions that diagonal output preserves the expected X/Y signs and remains capped.
