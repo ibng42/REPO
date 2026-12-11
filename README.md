@@ -1,6 +1,6 @@
 # Input Mapper
 
-Clean-room Android keyboard & mouse mapping application (Stage 4 foundation).
+Clean-room Android keyboard & mouse mapping application (Stage 6 foundation).
 
 Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemented from scratch with original code. Uses only legitimate user-authorized mechanisms (Shizuku / wireless ADB in later stages). No proprietary assets or reverse-engineered source.
 
@@ -13,6 +13,13 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 - DataStore preferences
 - Foreground service skeleton with notification
 - GitHub Actions CI (test + lint + assembleDebug + artifact upload)
+
+### Stage 6 — Macro sequencer
+- Create, edit, preview and delete saved macro sequences.
+- Ordered actions: key tap, key down, key up and timed delay.
+- Versioned macro JSON codec with step, key-code and delay validation.
+- Room persistence with a non-destructive schema migration from database v1 to v2.
+- Coroutine runner emits typed events to a pluggable sink; preview does not inject input into other apps.
 
 ### Stage 5 — Keymap import, export & validation
 - Import `.json` keymaps using Android Storage Access Framework (no broad storage permission).
@@ -50,7 +57,7 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 | 3 | Visual mapping editor & zones |
 | 4 | Look-zone math, analog-stick math & floating utility overlay (implemented) |
 | 5 | Keymap import/export & validation (implemented) |
-| 6 | Macro system |
+| 6 | Macro system (implemented) |
 | 7 | Shizuku + ADB integration & diagnostics |
 | 8 | Polish, tests, performance |
 
@@ -99,3 +106,7 @@ This is an original educational / personal project. Respect game Terms of Servic
 - JSON format identifier: `input-mapper-keymap`; current schema version: `1`.
 - Maximum import size: 1 MB; maximum zones per keymap: 200.
 - Imports are validated before being added to Room. Existing keymaps are never overwritten by import.
+
+
+## Stage 6 limitations (honest)
+The macro editor, persistence, validation and sequencer are implemented. Preview only records the generated key-down/key-up events. No cross-app input is injected until the authorized Stage 7 Shizuku/ADB integration is implemented.

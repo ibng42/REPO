@@ -50,7 +50,7 @@ Public information indicates:
 - **3** Zone model + visual editor (Key / Look / Analog / Macro / Passthrough)
 - **4** Look zone math, virtual joystick, floating overlay window
 - **5** Versioned JSON keymap schema, import/export
-- **6** Macro sequencer
+- **6** Macro sequencer (delivered)
 - **7** Shizuku binding + ADB diagnostics + authorized injection path
 - **8** Hardening, real metrics where available, polish
 
@@ -112,3 +112,16 @@ Coordinates normalized 0–1 relative to screen.
 - [x] Keep BottomNavigationView at its supported five-item maximum.
 - [x] Move Macros and Settings into the toolbar overflow menu.
 - [x] Preserve navigation destinations and existing feature screens.
+
+
+## Stage 6 delivered — Macro sequencer
+- Macro action model: key tap, key down, key up and delay.
+- Versioned JSON codec with validation (1–100 steps, Android key-code bounds, per-delay and total-delay limits).
+- Macro definitions persisted in a dedicated Room table; database migration 1→2 preserves existing games and keymaps.
+- Macro list UI with create, edit, preview and delete confirmation.
+- Coroutine-based sequencer supports cancellation through coroutine cancellation and emits typed key events to a caller-provided sink.
+- Preview mode shows the ordered events without sending input to other apps.
+
+## Stage 6 boundaries
+- Actual cross-app key/touch delivery is not implemented. The sequencer is intentionally decoupled from privileged input delivery; Stage 7 will connect an authorized Shizuku/ADB path.
+- Macro steps are limited to keyboard events and delays; loops, conditions and touch gestures are not part of this stage.

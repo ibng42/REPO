@@ -5,6 +5,7 @@ import com.example.inputmapper.data.database.AppDatabase
 import com.example.inputmapper.data.preferences.SettingsDataStore
 import com.example.inputmapper.data.repository.GameRepository
 import com.example.inputmapper.data.repository.KeymapRepository
+import com.example.inputmapper.data.repository.MacroRepository
 import com.example.inputmapper.input.DeviceMonitor
 import com.example.inputmapper.input.InputEventHub
 
@@ -14,6 +15,7 @@ class InputMapperApp : Application() {
     val settingsDataStore by lazy { SettingsDataStore(this) }
     val gameRepository by lazy { GameRepository(database.gameDao()) }
     val keymapRepository by lazy { KeymapRepository(database.keymapDao()) }
+    val macroRepository by lazy { MacroRepository(database.macroDao()) }
     val deviceMonitor by lazy { DeviceMonitor.getInstance(this) }
     val inputEventHub by lazy { InputEventHub.getInstance() }
 
