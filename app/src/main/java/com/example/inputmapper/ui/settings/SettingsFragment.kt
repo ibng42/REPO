@@ -2,6 +2,9 @@ package com.example.inputmapper.ui.settings
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.ComponentName
+import android.content.ServiceConnection
+import android.os.IBinder
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -15,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.inputmapper.root.RootAccessManager
 import com.example.inputmapper.root.RootCheckResult
+import com.example.inputmapper.service.root.RootShellService
 import androidx.fragment.app.Fragment
 import com.example.inputmapper.service.overlay.FloatingControlsService
 import com.example.inputmapper.BuildConfig
@@ -26,6 +30,18 @@ class SettingsFragment : Fragment() {
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private var startOverlayAfterPermission = false
+    private var rootService: RootShellService? = null
+    private var rootServiceBound = false
+    private val rootServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            rootService = (service as? RootShellService.LocalBinder)?.service()
+            _binding?.btnRootDiagnostics?.isEnabled = rootService != null
+        }
+        override fun onServiceDisconnected(name: ComponentName?) {
+            rootService = null
+            _binding?.btnRootDiagnostics?.isEnabled = false
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -53,7 +69,37 @@ class SettingsFragment : Fragment() {
         binding.cardAdb.setOnClickListener { soon() }
         binding.cardRoot.setOnClickListener { checkRootAccess() }
         binding.btnRootCheck.setOnClickListener { checkRootAccess() }
+        binding.btnRootDiagnostics.isEnabled = false
+        binding.btnRootDiagnostics.setOnClickListener { runRootDiagnostics() }
         binding.cardBackup.setOnClickListener { soon() }
+    }
+
+    private fun runRootDiagnostics() {
+        val service = rootService
+        if (service == null) {
+            binding.tvRootDiagnostics.text = getString(R.string.root_diagnostics_failed, "Root service is not connected")
+            return
+        }
+        binding.btnRootDiagnostics.isEnabled = false
+        binding.tvRootDiagnostics.text = getString(R.string.root_diagnostics_running)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { service.diagnostics() }
+            }
+            if (_binding == null) return@launch
+            binding.btnRootDiagnostics.isEnabled = rootService != null
+            result.onSuccess { rows ->
+                val report = rows.joinToString("\n") { row ->
+                    "${row.label}: ${row.output.ifBlank { "(empty)" }} [exit ${row.exitCode}]"
+                }
+                binding.tvRootDiagnostics.text = getString(R.string.root_diagnostics_result, report)
+            }.onFailure { error ->
+                binding.tvRootDiagnostics.text = getString(
+                    R.string.root_diagnostics_failed,
+                    error.message ?: "Unknown error"
+                )
+            }
+        }
     }
 
     private fun checkRootAccess() {
@@ -90,6 +136,21 @@ class SettingsFragment : Fragment() {
             return
         }
         requireContext().startService(Intent(requireContext(), FloatingControlsService::class.java))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val intent = Intent(requireContext(), RootShellService::class.java)
+        rootServiceBound = requireContext().bindService(intent, rootServiceConnection, android.content.Context.BIND_AUTO_CREATE)
+    }
+
+    override fun onStop() {
+        if (rootServiceBound) {
+            runCatching { requireContext().unbindService(rootServiceConnection) }
+            rootServiceBound = false
+        }
+        rootService = null
+        super.onStop()
     }
 
     override fun onResume() {

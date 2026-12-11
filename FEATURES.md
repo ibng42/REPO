@@ -132,3 +132,13 @@ Coordinates normalized 0–1 relative to screen.
 - The app invokes only `su -c id` to ask the root manager for authorization and verify UID 0.
 - UI distinguishes granted, denied, and unavailable states.
 - No root command runs automatically at startup; this is a permission diagnostic, not yet an input-injection backend.
+
+
+## Stage 7.1 — Root shell service & diagnostics
+
+- Bound root shell session owned by `RootShellService`.
+- Shell lifetime is limited to active Settings clients; unbinding closes the process.
+- Synchronized execution, unique output markers, timeout handling, and cleanup on failure.
+- Read-only allow-list diagnostics: `id`, Android release/SDK/device properties, `getenforce`, and `command -v su`.
+- Settings displays the diagnostic report and errors.
+- No arbitrary command entry or privileged input injection.

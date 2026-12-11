@@ -75,6 +75,11 @@
     <string name="root_denied">Root access denied. Details: %1$s</string>
     <string name="root_unavailable">Root unavailable. %1$s</string>
     <string name="root_granted_toast">Root access is active for this check.</string>
+    <string name="root_diagnostics">Run Root Diagnostics</string>
+    <string name="root_diagnostics_hint">Read-only checks: root identity, Android version, SDK, device, SELinux and su path.</string>
+    <string name="root_diagnostics_running">Running read-only root diagnostics…</string>
+    <string name="root_diagnostics_failed">Root diagnostics failed: %1$s</string>
+    <string name="root_diagnostics_result">Root diagnostics (read-only):\n%1$s</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_about">About</string>
     <string name="settings_about_version">Version %1$s (Stage 1)</string>

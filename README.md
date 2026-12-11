@@ -14,6 +14,15 @@ Inspired by the feature set of Nebula Mouse Pro / similar keymappers, implemente
 - Foreground service skeleton with notification
 - GitHub Actions CI (test + lint + assembleDebug + artifact upload)
 
+
+### Stage 7.1 — Root shell service & diagnostics
+
+- Added a bound `RootShellService` that owns one authorized `su` shell while Settings is active.
+- Added a synchronized shell session with a per-command timeout and automatic process cleanup.
+- Exposed only predefined, read-only diagnostics: root identity, Android release, SDK level, device codename, SELinux mode, and `su` binary path.
+- Added a diagnostics report to Settings; the shell is closed when the service is unbound or destroyed.
+- No arbitrary shell-command input, file modification, or input injection is exposed by this stage.
+
 ### Stage 7 — Root activation (initial)
 - Settings includes an explicit Root Access check.
 - Tapping Activate / Check Root launches `su -c id`, allowing the installed root manager to display its authorization prompt.
@@ -87,7 +96,7 @@ The floating panel is a draggable visual overlay only. Look-zone and analog-stic
 
 ## Limitations (honest)
 
-Android does **not** allow ordinary apps to inject arbitrary touch events into other apps. Real mapping requires elevated, user-authorized access (Shizuku service or wireless debugging / ADB). Stage 7 will implement the supported paths and surface clear diagnostics when they are unavailable. Root is optional and not required for the Shizuku/ADB path. Stage 7 currently checks root authorization only; it does not yet implement a privileged input-injection service.
+Android does **not** allow ordinary apps to inject arbitrary touch events into other apps. Real mapping requires elevated, user-authorized access (Shizuku service or wireless debugging / ADB). Stage 7 will implement the supported paths and surface clear diagnostics when they are unavailable. Root is optional and not required for the Shizuku/ADB path. Stage 7.1 adds a short-lived bound root shell for read-only diagnostics; privileged input injection is still not implemented.
 
 ## License
 
