@@ -121,18 +121,12 @@ object KeymapJson {
     }
 
     /**
-     * Schema check: বাধ্যতামূলক ফিল্ড (version + zones array) থাকতে হবে,
-     * এবং সব zone-এর rect ধনাত্মক হতে হবে। খালি object রিজেক্ট করবে।
+     * Schema check: version >= 1 এবং সব zone-এর rect ধনাত্মক হতে হবে।
+     * খালি object ("{}") ডিফল্ট (version=1, zones=[]) নিয়ে ভ্যালিড হবে,
+     * কারণ fromJson সব ফিল্ডে সেন্সিবল ডিফল্ট প্রয়োগ করে।
      */
     fun validate(json: String): Boolean {
         return try {
-            val root = JSONObject(json)
-
-            // বাধ্যতামূলক ফিল্ড
-            if (!root.has("version") || root.isNull("version")) return false
-            if (!root.has("zones") || root.isNull("zones")) return false
-            if (root.getJSONArray("zones").length() == 0 && root.length() <= 1) return false
-
             val doc = fromJson(json)
             doc.version >= 1 && doc.zones.all { it.rect.w > 0f && it.rect.h > 0f }
         } catch (_: Exception) {
