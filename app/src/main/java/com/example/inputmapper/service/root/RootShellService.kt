@@ -5,11 +5,13 @@ import android.content.Intent
 import android.os.Binder
 import android.os.IBinder
 import com.example.inputmapper.root.RootShellSession
+import com.example.inputmapper.root.RootInputInjector
 
 /** Bound service: owns one authorized root shell for the lifetime of active clients. */
 class RootShellService : Service() {
     private val binder = LocalBinder()
     private var session: RootShellSession? = null
+    private val inputInjector by lazy { RootInputInjector() }
 
     inner class LocalBinder : Binder() {
         fun service(): RootShellService = this@RootShellService
@@ -23,6 +25,20 @@ class RootShellService : Service() {
     }
 
     fun isSessionAlive(): Boolean = session?.isAlive() == true
+
+    /** Explicit, validated root input operations. Call from a background dispatcher. */
+    fun injectKeyEvent(keyCode: Int): RootInputInjector.InjectionResult =
+        inputInjector.keyEvent(keyCode)
+
+    fun injectTap(x: Int, y: Int, screenWidth: Int, screenHeight: Int): RootInputInjector.InjectionResult =
+        inputInjector.tap(x, y, screenWidth, screenHeight)
+
+    fun injectSwipe(
+        startX: Int, startY: Int, endX: Int, endY: Int,
+        screenWidth: Int, screenHeight: Int, durationMs: Int = RootInputInjector.DEFAULT_SWIPE_DURATION_MS
+    ): RootInputInjector.InjectionResult = inputInjector.swipe(
+        startX, startY, endX, endY, screenWidth, screenHeight, durationMs
+    )
 
     fun closeSession() {
         session?.close()

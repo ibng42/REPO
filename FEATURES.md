@@ -142,3 +142,25 @@ Coordinates normalized 0–1 relative to screen.
 - Read-only allow-list diagnostics: `id`, Android release/SDK/device properties, `getenforce`, and `command -v su`.
 - Settings displays the diagnostic report and errors.
 - No arbitrary command entry or privileged input injection.
+
+## Stage 8 — Root input injection engine (initial backend)
+- Added `RootInputInjector` with fixed Android `input` operations: key event, tap, and swipe.
+- Uses an explicitly authorized `su -c` process; no root action runs automatically.
+- Numeric arguments are validated before command creation; key codes, screen coordinates, and swipe duration are bounded.
+- Process timeout, non-zero exit status, interruption, and process cleanup are handled.
+- `RootShellService` exposes typed injection methods for callers running off the main thread.
+- Added unit tests for command construction and invalid key/coordinate/duration rejection.
+
+## Stage 8 boundaries
+- This is a low-level injection backend only. It is not yet connected to `InputEventHub`, mapping zones, macro playback, or the editor runtime.
+- Android display dimensions must be supplied by the caller; coordinates are physical display pixels.
+- Build and device-level root injection must be verified in CI/on a rooted device before relying on it.
+
+
+## Stage 8.1 — Mapping runtime bridge
+- Added `MappingRuntimeEngine` to translate mapped physical key-down events into normalized zone-center taps.
+- Added repeat suppression until key-up, disabled-zone filtering, screen-bound coordinate conversion, and TAP / DOUBLE_TAP handling.
+- Added `MappingRuntimeController` to collect `InputEventHub` events and dispatch validated taps through the root injector.
+- `InputMapperService` can now receive a keymap JSON plus screen width/height extras to start the runtime; stopping the service cancels the controller.
+- HOLD, TOGGLE, LONG_PRESS, and REPEAT are intentionally not simulated as taps; persistent touch-down/up injection is a later capability.
+- Current event source remains the app's `InputEventHub`; Android does not deliver arbitrary game-window hardware events to the activity while another app is foreground. System-wide input capture is not included in this stage.

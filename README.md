@@ -125,3 +125,15 @@ This is an original educational / personal project. Respect game Terms of Servic
 
 ## Stage 6 limitations (honest)
 The macro editor, persistence, validation and sequencer are implemented. Preview only records the generated key-down/key-up events. No cross-app input is injected until the authorized Stage 7 Shizuku/ADB integration is implemented.
+
+## Stage 8 — Root input injection backend (initial)
+`RootInputInjector` adds typed, validated key-event, tap, and swipe operations through a user-authorized `su` process. It enforces coordinate/key/duration bounds and a command timeout. The backend is not yet connected to the mapping runtime, input event hub, or macro playback; those integrations remain subsequent work. Use only on devices and apps where you have permission to automate input.
+
+
+## Stage 8.1 — Mapping runtime bridge
+- Added `MappingRuntimeEngine` to translate mapped physical key-down events into normalized zone-center taps.
+- Added repeat suppression until key-up, disabled-zone filtering, screen-bound coordinate conversion, and TAP / DOUBLE_TAP handling.
+- Added `MappingRuntimeController` to collect `InputEventHub` events and dispatch validated taps through the root injector.
+- `InputMapperService` can now receive a keymap JSON plus screen width/height extras to start the runtime; stopping the service cancels the controller.
+- HOLD, TOGGLE, LONG_PRESS, and REPEAT are intentionally not simulated as taps; persistent touch-down/up injection is a later capability.
+- Current event source remains the app's `InputEventHub`; Android does not deliver arbitrary game-window hardware events to the activity while another app is foreground. System-wide input capture is not included in this stage.
