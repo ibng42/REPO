@@ -5,6 +5,7 @@ import com.example.inputmapper.mapping.zones.KeyActionMode
 import com.example.inputmapper.mapping.zones.KeymapDocument
 import com.example.inputmapper.mapping.zones.MappingZone
 import com.example.inputmapper.mapping.zones.NormRect
+import com.example.inputmapper.mapping.zones.ZoneType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,5 +40,26 @@ class MappingRuntimeEngineTest {
 
     @Test fun invalidScreenSizeProducesNoAction() {
         assertTrue(MappingRuntimeEngine().process(key(true), document(), 0, 100).isEmpty())
+    }
+
+    @Test fun mouseMovementMapsToLookZoneSwipe() {
+        val look = MappingZone(
+            id = "look", type = ZoneType.LOOK,
+            rect = NormRect(0.5f, 0.25f, 0.4f, 0.5f)
+        )
+        val doc = KeymapDocument(zones = listOf(look), lookZoneId = "look")
+        val event = MappedInputEvent.MouseMove(10f, -5f, 2, 200L)
+        assertEquals(
+            listOf(MappingRuntimeEngine.Action.Swipe(700, 500, 710, 495)),
+            MappingRuntimeEngine().process(event, doc, 1000, 1000)
+        )
+    }
+
+    @Test fun mouseMovementDoesNothingWithoutEnabledLookZone() {
+        val event = MappedInputEvent.MouseMove(10f, 5f, 2, 200L)
+        val disabledLook = MappingZone(type = ZoneType.LOOK, enabled = false)
+        assertTrue(
+            MappingRuntimeEngine().process(event, KeymapDocument(zones = listOf(disabledLook)), 1000, 1000).isEmpty()
+        )
     }
 }

@@ -76,7 +76,10 @@ class InputMapperService : Service() {
                 hub = InputEventHub.getInstance(),
                 documentProvider = { document },
                 screenSizeProvider = { width to height },
-                tap = { x, y -> inputInjector.tap(x, y, width, height) }
+                tap = { x, y -> inputInjector.tap(x, y, width, height) },
+                swipe = { startX, startY, endX, endY, durationMs ->
+                    inputInjector.swipe(startX, startY, endX, endY, width, height, durationMs)
+                }
             ).also { it.start() }
         } catch (_: Exception) {
             stopRuntime()

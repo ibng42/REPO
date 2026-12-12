@@ -176,3 +176,26 @@ Coordinates normalized 0–1 relative to screen.
 - MainActivity no longer republishes local key events, avoiding duplicate key events when the accessibility service is active.
 - This stage captures hardware keyboard events only. System-wide mouse motion/button capture is not implemented; generic mouse events remain app-window scoped.
 - Accessibility service enablement and actual device behavior must be verified on a physical Android device.
+
+
+## Stage 8.3 — Accessibility mouse-motion bridge
+- Enabled the Android accessibility `flagSendMotionEvents` opt-in alongside hardware key filtering.
+- Added the Android 14+ `onMotionEvent` callback and forwards only events whose source identifies a mouse or relative mouse.
+- Reuses `InputEventHub` mouse normalization for buttons, scroll, and supported relative movement.
+- Motion events are observed only; the service does not consume or inject them.
+- Added source-filter unit tests and bumped app version to 1.0.0-stage8.3 (versionCode 12).
+- Important: Android/device policy may not deliver mouse events to AccessibilityService on every device. This is a best-effort bridge, not a guaranteed universal mouse hook; test on the target device.
+
+
+## Stage 8.4 — Mouse-to-look runtime integration
+- `MappingRuntimeEngine` now consumes relative `MouseMove` events and resolves the configured enabled LOOK/FREE_LOOK zone (`lookZoneId`, or the first enabled look zone when unset).
+- Added `LookZoneMath.toSwipe` to combine document and zone per-axis sensitivity, convert relative deltas into a bounded zone-local swipe, reject invalid/zero movement, and clamp coordinates to the selected zone and physical display.
+- `MappingRuntimeController` dispatches look actions through a typed swipe callback; the foreground service connects that callback to the validated root input injector.
+- Look swipes use a short 24 ms gesture. This is a discrete swipe approximation, not a persistent touch stream; camera behavior and motion-event availability must be tested on the target device.
+- Added unit tests for zone conversion, clamping, invalid inputs, engine routing and disabled-zone behavior.
+- App version updated to `1.0.0-stage8.4` (versionCode 13).
+
+## Stage 8.4 boundaries
+- The current `input swipe` backend creates separate gestures for individual motion samples; it cannot guarantee a continuous held pointer or smooth camera rotation in every game.
+- The bridge remains best-effort because Android may not deliver global mouse motion to AccessibilityService on all devices.
+- A persistent touch-down/move/up backend and device-level latency/tuning validation remain future work.

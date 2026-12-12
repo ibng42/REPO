@@ -10,12 +10,29 @@ import com.example.inputmapper.mapping.zones.ZoneType
 class MappingRuntimeEngine {
     sealed interface Action {
         data class Tap(val x: Int, val y: Int) : Action
+        data class Swipe(val startX: Int, val startY: Int, val endX: Int, val endY: Int) : Action
     }
 
     private val pressedKeys = mutableSetOf<Int>()
 
     fun process(event: MappedInputEvent, document: KeymapDocument, width: Int, height: Int): List<Action> {
         if (width <= 0 || height <= 0) return emptyList()
+        if (event is MappedInputEvent.MouseMove) {
+            val zone = document.zones.firstOrNull {
+                it.enabled && (it.type == ZoneType.LOOK || it.type == ZoneType.FREE_LOOK) &&
+                    (document.lookZoneId == null || it.id == document.lookZoneId)
+            } ?: return emptyList()
+            val swipe = LookZoneMath.toSwipe(
+                deltaX = event.dx,
+                deltaY = event.dy,
+                zone = zone,
+                screenWidth = width,
+                screenHeight = height,
+                documentSensitivityX = document.mouseSensitivityX,
+                documentSensitivityY = document.mouseSensitivityY
+            ) ?: return emptyList()
+            return listOf(Action.Swipe(swipe.startX, swipe.startY, swipe.endX, swipe.endY))
+        }
         val key = event as? MappedInputEvent.Key ?: return emptyList()
         if (key.down) {
             // Ignore OS key-repeat events while a physical key remains held.

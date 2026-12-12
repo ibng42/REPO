@@ -14,6 +14,7 @@ class MappingRuntimeController(
     private val documentProvider: () -> KeymapDocument,
     private val screenSizeProvider: () -> Pair<Int, Int>,
     private val tap: (x: Int, y: Int) -> Unit,
+    private val swipe: (startX: Int, startY: Int, endX: Int, endY: Int, durationMs: Int) -> Unit = { _, _, _, _, _ -> },
     private val onError: (Throwable) -> Unit = {}
 ) {
     private val engine = MappingRuntimeEngine()
@@ -30,6 +31,9 @@ class MappingRuntimeController(
                     engine.process(event, documentProvider(), width, height).forEach { action ->
                         when (action) {
                             is MappingRuntimeEngine.Action.Tap -> tap(action.x, action.y)
+                            is MappingRuntimeEngine.Action.Swipe -> swipe(
+                                action.startX, action.startY, action.endX, action.endY, LOOK_SWIPE_DURATION_MS
+                            )
                         }
                     }
                 } catch (error: Throwable) {
@@ -45,5 +49,9 @@ class MappingRuntimeController(
         collection?.cancel()
         collection = null
         engine.reset()
+    }
+
+    companion object {
+        const val LOOK_SWIPE_DURATION_MS = 24
     }
 }

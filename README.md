@@ -149,3 +149,16 @@ The macro editor, persistence, validation and sequencer are implemented. Preview
 - MainActivity no longer republishes local key events, avoiding duplicate key events when the accessibility service is active.
 - This stage captures hardware keyboard events only. System-wide mouse motion/button capture is not implemented; generic mouse events remain app-window scoped.
 - Accessibility service enablement and actual device behavior must be verified on a physical Android device.
+
+
+## Stage 8.3 — Accessibility mouse-motion bridge
+- Enabled the Android accessibility `flagSendMotionEvents` opt-in alongside hardware key filtering.
+- Added the Android 14+ `onMotionEvent` callback and forwards only events whose source identifies a mouse or relative mouse.
+- Reuses `InputEventHub` mouse normalization for buttons, scroll, and supported relative movement.
+- Motion events are observed only; the service does not consume or inject them.
+- Added source-filter unit tests and bumped app version to 1.0.0-stage8.3 (versionCode 12).
+- Important: Android/device policy may not deliver mouse events to AccessibilityService on every device. This is a best-effort bridge, not a guaranteed universal mouse hook; test on the target device.
+
+
+## Stage 8.4 — Mouse-to-look runtime integration
+Relative mouse motion can now be routed to an enabled LOOK/FREE_LOOK zone. Per-axis document and zone sensitivity are applied, and each generated short swipe is clamped to the zone bounds before being sent through the authorized root input backend. This is a discrete-swipe approximation, not a persistent touch stream; verify behavior on the target Android device. See `FEATURES.md` for the stage boundaries.
