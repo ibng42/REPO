@@ -26,6 +26,12 @@ class RootShellService : Service() {
 
     fun isSessionAlive(): Boolean = session?.isAlive() == true
 
+    /** Persistent-shell key tap. The key code is validated before reaching the shell. */
+    fun injectKeyTap(keyCode: Int): RootShellSession.CommandResult {
+        val shell = session ?: RootShellSession().also { session = it }
+        return shell.injectKeyTap(keyCode)
+    }
+
     /** Explicit, validated root input operations. Call from a background dispatcher. */
     fun injectKeyEvent(keyCode: Int): RootInputInjector.InjectionResult =
         inputInjector.keyEvent(keyCode)

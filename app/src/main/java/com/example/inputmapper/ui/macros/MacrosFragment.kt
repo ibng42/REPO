@@ -153,7 +153,7 @@ class MacrosFragment : Fragment() {
                 if (!isAdded) return@launch
                 AlertDialog.Builder(requireContext()).setTitle("Macro preview complete")
                     .setMessage(events.joinToString("\n").ifBlank { "Delay-only sequence completed." } +
-                        "\n\nPreview only. Actual system input delivery is planned for Stage 7.")
+                        "\n\nPreview only. Assign this macro to a Macro zone to run it during mapping.")
                     .setPositiveButton("OK", null).show()
             }.onFailure {
                 if (isAdded) Toast.makeText(requireContext(), it.message ?: "Macro failed", Toast.LENGTH_LONG).show()

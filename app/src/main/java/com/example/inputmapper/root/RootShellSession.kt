@@ -37,15 +37,23 @@ class RootShellSession(
 
     fun runDiagnostics(): List<CommandResult> = Diagnostic.values().map { run(it) }
 
-    fun run(diagnostic: Diagnostic): CommandResult = synchronized(lock) {
+    fun run(diagnostic: Diagnostic): CommandResult =
+        runAllowlisted(diagnostic.shellCommand, diagnostic.label)
+
+    /** Executes a validated key tap through the already-authorized persistent shell. */
+    fun injectKeyTap(keyCode: Int): CommandResult {
+        require(keyCode in MIN_KEY_CODE..MAX_KEY_CODE) { "Unsupported Android key code" }
+        return runAllowlisted("input keyevent $keyCode", "Key tap $keyCode")
+    }
+
+    private fun runAllowlisted(command: String, label: String): CommandResult = synchronized(lock) {
         ensureStarted()
         process ?: error("Root shell is not available")
         val marker = "__INPUTMAPPER_${UUID.randomUUID().toString().replace("-", "")}__"
         val writer = input ?: error("Root shell input is unavailable")
         val reader = output ?: error("Root shell output is unavailable")
-        writer.write("${diagnostic.shellCommand}; rc=${'$'}?; printf '\\n${marker}:%s\\n' \"${'$'}rc\"\n")
+        writer.write("$command; rc=${'$'}?; printf '\\n${marker}:%s\\n' \"${'$'}rc\"\n")
         writer.flush()
-
         val future = readerExecutor.submit<List<String>> {
             val lines = mutableListOf<String>()
             while (true) {
@@ -61,11 +69,11 @@ class RootShellSession(
         try {
             val lines = future.get(timeoutSeconds, TimeUnit.SECONDS)
             val exit = lines.lastOrNull()?.toIntOrNull() ?: -1
-            CommandResult(diagnostic.label, lines.dropLast(1).joinToString("\n").trim(), exit)
+            CommandResult(label, lines.dropLast(1).joinToString("\n").trim(), exit)
         } catch (timeout: TimeoutException) {
             future.cancel(true)
             closeProcess()
-            throw IllegalStateException("${diagnostic.label} timed out")
+            throw IllegalStateException("$label timed out")
         } catch (error: Exception) {
             closeProcess()
             throw IllegalStateException(error.cause?.message ?: error.message ?: "Root command failed", error)
@@ -90,6 +98,11 @@ class RootShellSession(
         input = null
         output = null
         process = null
+    }
+
+    companion object {
+        const val MIN_KEY_CODE = 0
+        const val MAX_KEY_CODE = 288
     }
 
     override fun close() {

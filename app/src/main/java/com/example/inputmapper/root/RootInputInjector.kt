@@ -22,6 +22,18 @@ class RootInputInjector(
         return execute("input tap $x $y")
     }
 
+    /** Sends one touch lifecycle event. Callers own DOWN/MOVE/UP ordering. */
+    fun motionEvent(
+        action: TouchAction,
+        x: Int,
+        y: Int,
+        screenWidth: Int,
+        screenHeight: Int
+    ): InjectionResult {
+        validatePoint(x, y, screenWidth, screenHeight)
+        return execute("input motionevent ${action.name} $x $y")
+    }
+
     fun swipe(
         startX: Int, startY: Int, endX: Int, endY: Int,
         screenWidth: Int, screenHeight: Int, durationMs: Int = DEFAULT_SWIPE_DURATION_MS
@@ -62,6 +74,8 @@ class RootInputInjector(
             if (process?.isAlive == true) process.destroyForcibly()
         }
     }
+
+    enum class TouchAction { DOWN, MOVE, UP, CANCEL }
 
     companion object {
         const val MIN_KEY_CODE = 0

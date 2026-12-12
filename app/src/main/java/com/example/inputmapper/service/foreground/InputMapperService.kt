@@ -12,14 +12,18 @@ import androidx.core.app.NotificationCompat
 import com.example.inputmapper.MainActivity
 import com.example.inputmapper.R
 import com.example.inputmapper.domain.model.ServiceState
+import com.example.inputmapper.data.database.AppDatabase
+import com.example.inputmapper.domain.macro.MacroSequenceCodec
 import com.example.inputmapper.input.InputEventHub
 import com.example.inputmapper.mapping.KeymapJson
 import com.example.inputmapper.mapping.runtime.MappingRuntimeController
 import com.example.inputmapper.root.RootInputInjector
+import com.example.inputmapper.root.RootShellSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Foreground service that will host the mapping engine in later stages.
@@ -29,6 +33,7 @@ class InputMapperService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var runtimeController: MappingRuntimeController? = null
     private val inputInjector by lazy { RootInputInjector() }
+    private var macroShellSession: RootShellSession? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -68,28 +73,56 @@ class InputMapperService : Service() {
         val width = intent.getIntExtra(EXTRA_SCREEN_WIDTH, 0)
         val height = intent.getIntExtra(EXTRA_SCREEN_HEIGHT, 0)
         if (width <= 0 || height <= 0) return
-        try {
-            val document = KeymapJson.fromJson(json)
-            stopRuntime()
-            runtimeController = MappingRuntimeController(
-                scope = serviceScope,
-                hub = InputEventHub.getInstance(),
-                documentProvider = { document },
-                screenSizeProvider = { width to height },
-                tap = { x, y -> inputInjector.tap(x, y, width, height) },
-                swipe = { startX, startY, endX, endY, durationMs ->
-                    inputInjector.swipe(startX, startY, endX, endY, width, height, durationMs)
-                }
-            ).also { it.start() }
-        } catch (_: Exception) {
-            stopRuntime()
+        val document = try { KeymapJson.fromJson(json) } catch (_: Exception) {
             currentState = ServiceState.ERROR
+            return
+        }
+        stopRuntime()
+        serviceScope.launch {
+            try {
+                val macroEntities = AppDatabase.getInstance(applicationContext).macroDao().getEnabled()
+                val macros = macroEntities.mapNotNull { entity ->
+                    runCatching { entity.id.toString() to MacroSequenceCodec.decode(entity.stepsJson) }.getOrNull()
+                }.toMap()
+                runtimeController = MappingRuntimeController(
+                    scope = serviceScope,
+                    hub = InputEventHub.getInstance(),
+                    documentProvider = { document },
+                    screenSizeProvider = { width to height },
+                    tap = { x, y -> inputInjector.tap(x, y, width, height) },
+                    swipe = { startX, startY, endX, endY, durationMs ->
+                        inputInjector.swipe(startX, startY, endX, endY, width, height, durationMs)
+                    },
+                    touch = { action, x, y ->
+                        val rootAction = when (action) {
+                            MappingRuntimeController.TouchAction.DOWN -> RootInputInjector.TouchAction.DOWN
+                            MappingRuntimeController.TouchAction.MOVE -> RootInputInjector.TouchAction.MOVE
+                            MappingRuntimeController.TouchAction.UP -> RootInputInjector.TouchAction.UP
+                        }
+                        inputInjector.motionEvent(rootAction, x, y, width, height)
+                    },
+                    macroSequences = macros,
+                    // Macro taps share one authorized su shell instead of spawning su per step.
+                    // Android's public shell input command is tap-only; true held-key injection
+                    // remains deliberately unsupported until a verified input backend exists.
+                    macroKeyEvent = { keyCode ->
+                        val shell = macroShellSession ?: RootShellSession().also { macroShellSession = it }
+                        shell.injectKeyTap(keyCode)
+                    },
+                    onError = { currentState = ServiceState.ERROR }
+                ).also { it.start() }
+            } catch (_: Exception) {
+                stopRuntime()
+                currentState = ServiceState.ERROR
+            }
         }
     }
 
     private fun stopRuntime() {
         runtimeController?.stop()
         runtimeController = null
+        macroShellSession?.close()
+        macroShellSession = null
     }
 
     private fun createNotificationChannel() {

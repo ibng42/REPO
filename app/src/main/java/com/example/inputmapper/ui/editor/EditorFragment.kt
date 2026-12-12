@@ -1,6 +1,7 @@
 package com.example.inputmapper.ui.editor
 
 import android.os.Bundle
+import android.app.AlertDialog
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -13,6 +14,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.inputmapper.databinding.FragmentEditorBinding
+import com.example.inputmapper.InputMapperApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.example.inputmapper.mapping.zones.KeyActionMode
 import com.example.inputmapper.mapping.zones.NormRect
 import com.example.inputmapper.mapping.zones.ZoneType
@@ -77,6 +81,30 @@ class EditorFragment : Fragment() {
             Toast.makeText(requireContext(), "Press a key on the keyboard…", Toast.LENGTH_SHORT).show()
         }
         binding.btnClearKeys.setOnClickListener { viewModel.clearKeysOnSelected() }
+        binding.btnAssignMacro.setOnClickListener {
+            val selected = viewModel.state.value.selectedZone ?: return@setOnClickListener
+            viewLifecycleOwner.lifecycleScope.launch {
+                val app = requireActivity().application as InputMapperApp
+                val macros = withContext(Dispatchers.IO) {
+                    app.database.macroDao().getEnabled()
+                }
+                if (!isAdded) return@launch
+                if (macros.isEmpty()) {
+                    Toast.makeText(requireContext(), "Create and enable a macro first", Toast.LENGTH_SHORT).show()
+                } else {
+                    val labels = listOf("Not assigned") + macros.map { it.name }
+                    val selectedIndex = macros.indexOfFirst { it.id.toString() == selected.macroId } + 1
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("Assign macro")
+                        .setSingleChoiceItems(labels.toTypedArray(), selectedIndex) { dialog, which ->
+                            viewModel.setMacroId(if (which == 0) null else macros[which - 1].id.toString())
+                            dialog.dismiss()
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
+            }
+        }
         binding.switchEnabled.setOnCheckedChangeListener { _, checked ->
             if (binding.switchEnabled.isPressed) {
                 viewModel.setZoneEnabled(checked)
@@ -85,6 +113,9 @@ class EditorFragment : Fragment() {
         binding.btnModeHold.setOnClickListener { viewModel.setActionMode(KeyActionMode.HOLD) }
         binding.btnModeTap.setOnClickListener { viewModel.setActionMode(KeyActionMode.TAP) }
         binding.btnModeToggle.setOnClickListener { viewModel.setActionMode(KeyActionMode.TOGGLE) }
+        binding.btnModeDoubleTap.setOnClickListener { viewModel.setActionMode(KeyActionMode.DOUBLE_TAP) }
+        binding.btnModeLongPress.setOnClickListener { viewModel.setActionMode(KeyActionMode.LONG_PRESS) }
+        binding.btnModeRepeat.setOnClickListener { viewModel.setActionMode(KeyActionMode.REPEAT) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -102,6 +133,7 @@ class EditorFragment : Fragment() {
                         binding.switchEnabled.isEnabled = false
                         binding.btnAssignKey.isEnabled = false
                         binding.btnClearKeys.isEnabled = false
+                        binding.btnAssignMacro.visibility = View.GONE
                     } else {
                         val keys = if (z.keyCodes.isEmpty()) "none" else
                             z.keyCodes.joinToString { code ->
@@ -119,6 +151,8 @@ class EditorFragment : Fragment() {
                         binding.switchEnabled.isChecked = z.enabled
                         binding.btnAssignKey.isEnabled = true
                         binding.btnClearKeys.isEnabled = true
+                        binding.btnAssignMacro.visibility = if (z.type == ZoneType.MACRO) View.VISIBLE else View.GONE
+                        binding.btnAssignMacro.text = z.macroId?.let { "Macro ID: $it · Change" } ?: "Select macro"
                     }
                 }
             }

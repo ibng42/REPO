@@ -162,3 +162,17 @@ The macro editor, persistence, validation and sequencer are implemented. Preview
 
 ## Stage 8.4 — Mouse-to-look runtime integration
 Relative mouse motion can now be routed to an enabled LOOK/FREE_LOOK zone. Per-axis document and zone sensitivity are applied, and each generated short swipe is clamped to the zone bounds before being sent through the authorized root input backend. This is a discrete-swipe approximation, not a persistent touch stream; verify behavior on the target Android device. See `FEATURES.md` for the stage boundaries.
+
+
+## Stage 8.7 — Macro playback
+MACRO zones can be assigned an enabled saved macro in the editor. Pressing the zone's bound hardware key runs its validated sequence through the root input backend, including delays. Playback is cancelled when the mapping service stops. See `FEATURES.md` for limitations around held key synthesis and device validation.
+
+
+## Stage 8.8 — Macro key-state lifecycle hardening
+- Balanced logical key-down/key-up transitions, duplicate transition suppression, and automatic release of outstanding keys on completion/cancellation.
+- Separate runtime callbacks for macro key-down and key-up.
+- Version `1.0.0-stage8.8` (versionCode 17).
+- Note: real synthesized held-key injection is not included yet.
+
+### Stage 8.9 macro playback note
+Macro key taps reuse a lifecycle-owned persistent root shell. The backend validates Android key codes and only constructs the fixed `input keyevent <code>` command. This is tap injection, not true held-key injection; separate persistent KEY_DOWN/KEY_UP remains a future backend requirement.

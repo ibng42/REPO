@@ -133,6 +133,12 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         // (caller can invoke once on ACTION_UP if desired)
     }
 
+    fun setMacroId(macroId: String?) {
+        val id = _state.value.selectedZoneId ?: return
+        pushUndo()
+        updateZone(id) { it.copy(macroId = macroId) }
+    }
+
     fun setActionMode(mode: KeyActionMode) {
         val id = _state.value.selectedZoneId ?: return
         pushUndo()

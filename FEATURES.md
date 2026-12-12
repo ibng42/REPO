@@ -199,3 +199,61 @@ Coordinates normalized 0–1 relative to screen.
 - The current `input swipe` backend creates separate gestures for individual motion samples; it cannot guarantee a continuous held pointer or smooth camera rotation in every game.
 - The bridge remains best-effort because Android may not deliver global mouse motion to AccessibilityService on all devices.
 - A persistent touch-down/move/up backend and device-level latency/tuning validation remain future work.
+
+
+## Stage 8.5 — Persistent touch lifecycle
+- Added typed root `motionevent` operations for DOWN, MOVE, UP and CANCEL with screen-coordinate validation.
+- Look runtime now opens a touch session at the selected look-zone center, applies relative mouse deltas with per-axis sensitivity, and clamps the pointer inside the zone.
+- Consecutive mouse samples reuse the active logical pointer; a 140 ms idle timeout releases the touch, and stopping/resetting the runtime releases any active look touch.
+- Added unit tests for touch command validation, pointer continuity, release behavior and zone clamping.
+- App version updated to `1.0.0-stage8.5` (versionCode 14).
+
+## Stage 8.5 boundaries
+- The implementation uses Android's `input motionevent` shell command, available in current Android platform sources; actual behavior must be verified on the target ROM/device.
+- Each action is currently issued as a separate root command process. Although the runtime maintains a DOWN/MOVE/UP lifecycle, Android may not preserve one physical gesture stream across separate shell invocations on every build. A long-lived injector process and device-level validation remain follow-up work.
+- Global mouse motion remains dependent on the device's AccessibilityService behavior from Stage 8.3.
+
+
+## Stage 8.6 — Full mapping runtime
+- Editor now exposes all six key action modes: TAP, DOUBLE_TAP, HOLD, TOGGLE, LONG_PRESS and REPEAT.
+- Added runtime behavior for TAP and DOUBLE_TAP, plus HOLD (touch down until physical key-up), TOGGLE (persistent touch down/up on alternating presses), LONG_PRESS (touch down after a 450 ms hold and release on key-up), and REPEAT (tap immediately then every 120 ms while held).
+- Multiple enabled KEY zones bound to the same physical key are all dispatched. Repeated physical key-down events are suppressed until key-up.
+- Scheduled long-press/repeat work is cancelled on key-up and runtime stop; active long-press, hold and toggle touches are released during reset.
+- Added engine tests for each action mode and multi-zone key mapping.
+- App version updated to `1.0.0-stage8.6` (versionCode 15).
+
+## Stage 8.6 boundaries
+- Touch actions still use the Stage 8.5 root `input motionevent` path, which launches a separate process per action; true continuous multi-pointer injection is not guaranteed.
+- LONG_PRESS and HOLD are touch-zone actions, not synthesized hardware keyboard key-down/key-up events. REPEAT is repeated taps. Device-level timing and gesture behavior require testing on the target ROM.
+- Macro zone execution and macro playback remain Stage 8.7 work.
+
+
+## Stage 8.7 — Macro-zone playback integration
+- MACRO zones now respond to their assigned physical key codes and emit a typed macro-run action.
+- Added an editor assignment control for selecting an enabled saved macro on a MACRO zone.
+- The foreground mapping service loads enabled macro definitions from Room and supplies them to the runtime.
+- Macro playback runs in a lifecycle-owned coroutine, executes validated steps in order, applies DELAY steps, and dispatches key taps through the authorized root injector. Re-triggering the same zone replaces its active playback; stopping the mapping service cancels all macro jobs.
+- Added tests for macro-zone routing and runtime playback ordering. App version updated to `1.0.0-stage8.7` (versionCode 16).
+
+## Stage 8.7 boundaries
+- The current `input keyevent` backend emits a complete key event pair. Consequently, macro KEY_TAP and paired KEY_DOWN/KEY_UP steps are delivered as taps; a standalone held KEY_DOWN is not maintained as a physical hold. True synthesized key-down/key-up support requires a lower-level persistent input backend.
+- Macro assignments are stored as the Room macro numeric ID encoded as text in `macroId`; deleted or disabled macros are reported as runtime errors.
+- Actual cross-app delivery, timing, and root behavior must be verified on the target device.
+
+
+## Stage 8.8 — Macro key-state lifecycle hardening
+- MacroRunner now tracks logically pressed key codes and ignores duplicate KEY_DOWN / unmatched KEY_UP transitions.
+- KEY_TAP emits a balanced down/up pair; outstanding keys are released in reverse press order when playback completes, fails, or is cancelled.
+- MappingRuntimeController exposes distinct macro key-down and key-up callbacks while retaining the Stage 8.7 key-up callback compatibility path.
+- Added tests for balanced taps, duplicate transitions, cancellation cleanup, and separate runtime callback routing. App version updated to `1.0.0-stage8.8` (versionCode 17).
+
+## Stage 8.8 boundaries
+- This stage hardens the logical macro event lifecycle; it does not add a low-level Android key injection backend. The current service still maps key-up to `input keyevent`, so KEY_DOWN is not a real held hardware key and true cross-app held-key synthesis remains future work.
+- Root command behavior and cancellation cleanup must be verified on the target ROM/device.
+
+## Stage 8.9 — Persistent macro key-tap backend
+- Added validated Android key-tap execution through the existing persistent authorized root shell.
+- Macro playback now reuses one root shell session instead of launching a new `su` process for every tap.
+- The foreground mapping service closes the macro shell session when runtime stops or the service is destroyed.
+- Key codes are range-validated before command construction; arbitrary shell text is never accepted.
+- Limitation: Android `input keyevent` emits a tap lifecycle. It does not provide separately controllable persistent KEY_DOWN/KEY_UP events. True held-key injection is not claimed or enabled in this stage.

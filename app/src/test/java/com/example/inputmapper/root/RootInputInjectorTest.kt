@@ -22,6 +22,20 @@ class RootInputInjectorTest {
         assertEquals("input keyevent 66", command)
     }
 
+    @Test fun motionEventBuildsValidatedTouchCommand() {
+        var command = ""
+        val injector = RootInputInjector(processFactory = { command = it; FakeProcess() })
+        injector.motionEvent(RootInputInjector.TouchAction.DOWN, 12, 34, 100, 200)
+        assertEquals("input motionevent DOWN 12 34", command)
+    }
+
+    @Test fun motionEventRejectsCoordinatesOutsideDisplay() {
+        val injector = RootInputInjector(processFactory = { FakeProcess() })
+        assertThrows(IllegalArgumentException::class.java) {
+            injector.motionEvent(RootInputInjector.TouchAction.MOVE, 100, 0, 100, 200)
+        }
+    }
+
     @Test fun tapRejectsCoordinatesOutsideDisplay() {
         val injector = RootInputInjector(processFactory = { FakeProcess() })
         assertThrows(IllegalArgumentException::class.java) { injector.tap(100, 0, 100, 200) }

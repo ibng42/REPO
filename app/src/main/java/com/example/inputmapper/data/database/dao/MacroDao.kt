@@ -14,6 +14,9 @@ interface MacroDao {
     @Query("SELECT * FROM macros ORDER BY updatedAt DESC")
     fun observeAll(): Flow<List<MacroEntity>>
 
+    @Query("SELECT * FROM macros WHERE enabled = 1")
+    suspend fun getEnabled(): List<MacroEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(macro: MacroEntity): Long
 
